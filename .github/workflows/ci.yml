@@ -123,7 +123,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         env:
           RUSTFLAGS: -Cllvm-args=-enable-machine-outliner=always -Cforce-frame-pointers=yes -Clink-arg=-Wl,--icf=all,-z,pack-relative-relocs
-        run: cargo build --release --locked --target x86_64-unknown-linux-gnu
+        run: ./scripts/with-registry-path-remap.sh cargo build --release --locked --target x86_64-unknown-linux-gnu
 
       - name: Reproducible archive regression
         if: matrix.os == 'ubuntu-latest'

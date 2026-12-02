@@ -68,7 +68,7 @@ e2e:
 	./scripts/e2e-agent-flow.sh
 
 perf-smoke: panel-build
-	RUSTFLAGS="$(LOOM_PERF_RUSTFLAGS) $${RUSTFLAGS:-}" cargo build --release --locked
+	RUSTFLAGS="$(LOOM_PERF_RUSTFLAGS) $${RUSTFLAGS:-}" ./scripts/with-registry-path-remap.sh cargo build --release --locked
 	./scripts/perf-smoke.sh
 
 check: fmt-check lint module-ceiling module-ceiling-test test contract-policy panel-typecheck panel-lint panel-test panel-build e2e perf-smoke

@@ -145,7 +145,7 @@ jobs:
       - name: Build release binary
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
-        run: cargo build --release --locked --target "${{ matrix.target }}"
+        run: ./scripts/with-registry-path-remap.sh cargo build --release --locked --target "${{ matrix.target }}"
 
       - name: Package archive
         shell: bash

@@ -34,6 +34,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: 1.100.0
           components: rustfmt, clippy
 
       - name: Install cargo-nextest
@@ -133,6 +134,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ matrix.os == 'ubuntu-latest' && '1.100.0' || 'stable' }}
           targets: ${{ matrix.target }}
 
       - name: Setup Bun
@@ -196,6 +198,10 @@ jobs:
           test -f "$skill/evals/triggers.jsonl"
           "$bin" --version
           "$bin" --help >/dev/null
+          if [ "$RUNNER_OS" = Linux ]; then
+            make panel-build
+            ./scripts/perf-smoke.sh "$bin"
+          fi
           smoke_root="$(mktemp -d)"
           status="$("$bin" --json --root "$smoke_root" workspace status)"
           STATUS="$status" MANIFEST="$bundle/contract-manifest.json" python3 - <<'PY'
@@ -330,6 +336,8 @@ jobs:
       - name: Setup Rust
         if: env.CARGO_REGISTRY_TOKEN != ''
         uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
 
       - name: Setup Bun
         if: env.CARGO_REGISTRY_TOKEN != ''

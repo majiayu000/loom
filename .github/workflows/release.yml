@@ -199,6 +199,7 @@ jobs:
           "$bin" --version
           "$bin" --help >/dev/null
           if [ "$RUNNER_OS" = Linux ]; then
+            make panel-build
             ./scripts/perf-smoke.sh "$bin"
           fi
           smoke_root="$(mktemp -d)"

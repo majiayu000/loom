@@ -38,6 +38,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ matrix.os == 'ubuntu-latest' && '1.100.0' || 'stable' }}
           components: rustfmt, clippy
 
       - name: Install cargo-nextest

@@ -8,7 +8,7 @@ if [[ ! -x "$bin" ]]; then
     default_rustflags+=" -Cforce-frame-pointers=yes -Clink-arg=-Wl,--icf=all,-z,pack-relative-relocs"
   fi
   perf_rustflags="${LOOM_PERF_RUSTFLAGS:-$default_rustflags}"
-  RUSTFLAGS="$perf_rustflags ${RUSTFLAGS:-}" cargo build --release --locked
+  RUSTFLAGS="$perf_rustflags ${RUSTFLAGS:-}" ./scripts/with-registry-path-remap.sh cargo build --release --locked
 fi
 
 # Exercise a real panic in the shipped binary, rather than only checking ELF

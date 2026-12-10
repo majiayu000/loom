@@ -106,6 +106,12 @@ fn windows_file_identity(path: &Path) -> io::Result<WindowsFileIdentity> {
     identity_from_file(&file)
 }
 
+// windows-sys bindings have represented this Win32 BOOLEAN as both bool and u8.
+#[cfg(windows)]
+fn delete_file_flag<T: From<bool>>() -> T {
+    T::from(true)
+}
+
 /// An exact public lock file held without sharing. While this guard exists,
 /// another process cannot open, replace, rename, or delete that lock entry.
 #[cfg(windows)]
@@ -153,7 +159,9 @@ impl ExclusiveDeleteFile {
             FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
         };
 
-        let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+        let disposition = FILE_DISPOSITION_INFO {
+            DeleteFile: delete_file_flag(),
+        };
         // SAFETY: the guard owns a valid exclusive handle and `disposition`
         // has the exact type and size required by FileDispositionInfo.
         let result = unsafe {
@@ -169,6 +177,17 @@ impl ExclusiveDeleteFile {
         }
         drop(self);
         Ok(())
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::delete_file_flag;
+
+    #[test]
+    fn delete_file_flag_represents_true_for_both_windows_binding_types() {
+        assert!(delete_file_flag::<bool>());
+        assert_eq!(delete_file_flag::<u8>(), 1);
     }
 }
 

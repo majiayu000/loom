@@ -41,6 +41,8 @@ Loom can import from local directories, Git URLs, and GitHub locators, but it is
 
 ```bash
 # 1. Install the latest prebuilt release (recommended)
+
+> **Stack note:** For browsing and installing community skills directly, start with [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry) and [spellbook](https://github.com/majiayu000/spellbook). `loom` is the experimental local projection control plane currently in low-maintenance mode.
 # Review the installer first: https://github.com/majiayu000/loom/blob/main/scripts/install.sh
 curl -fsSL https://raw.githubusercontent.com/majiayu000/loom/main/scripts/install.sh | sh
 

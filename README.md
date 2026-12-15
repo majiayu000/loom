@@ -41,8 +41,6 @@ Loom can import from local directories, Git URLs, and GitHub locators, but it is
 
 ```bash
 # 1. Install the latest prebuilt release (recommended)
-
-> **Stack note:** For browsing and installing community skills directly, start with [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry) and [spellbook](https://github.com/majiayu000/spellbook). `loom` is the experimental local projection control plane currently in low-maintenance mode.
 # Review the installer first: https://github.com/majiayu000/loom/blob/main/scripts/install.sh
 curl -fsSL https://raw.githubusercontent.com/majiayu000/loom/main/scripts/install.sh | sh
 
@@ -562,3 +560,5 @@ The team UI is `panel/team.html`. This preview is not a signed desktop release o
 The Panel **Workbench** and desktop **技能工作台** expose Codex authoring, skillset evaluation, workflow plans and execution, instruction extraction, distribution packages, and portable environment configuration. The Panel **Market** opens configured-provider search and remote inspection. GitHub search requires authenticated `gh`; remote previews resolve an immutable commit without executing skill scripts.
 
 Model calls and applicable writes require reviewing the preview or saved plan. Reports preserve the CLI result and artifact paths. Remote configuration remains an export/import package for explicit execution on the destination machine. These unreleased changes and their validation boundaries are recorded in [workbench verification](docs/plan/workbench-verification.md).
+
+> **Stack note:** For browsing and installing community skills directly, start with [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry) and [spellbook](https://github.com/majiayu000/spellbook). `loom` is the experimental local projection control plane currently in low-maintenance mode.

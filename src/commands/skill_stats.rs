@@ -310,9 +310,6 @@ fn aggregate_stats(
         since,
     } = scope;
     for row in usage_rows(dataset) {
-        if origin_filter.is_some_and(|origin| !origin_matches(origin, row.origin)) {
-            continue;
-        }
         let registered = match &row.skill_ref {
             SkillRef::Registered(skill) if skill_ids.contains(skill) => Some(skill.as_str()),
             _ => None,
@@ -324,6 +321,11 @@ fn aggregate_stats(
                 .insert(agent.clone());
         }
 
+        // single_runtime is based on lifetime usage across all agents.
+        // Apply origin only to the scoped lifecycle and window below.
+        if origin_filter.is_some_and(|origin| !origin_matches(origin, row.origin)) {
+            continue;
+        }
         let in_scope = agent_filter.is_none_or(
             |selected| matches!(&row.agent_ref, AgentRef::Known(agent) if agent == selected),
         );
@@ -518,5 +520,85 @@ mod tests {
         assert_eq!(error.code, ErrorCode::StateCorrupt);
         assert!(error.message.contains("skills.demo.attempt_count"));
         assert_eq!(aggregate.invocation_count, 0);
+    }
+}
+
+#[cfg(test)]
+mod lifetime_runtime_scope {
+    use super::*;
+    use crate::cli::TelemetryOrigin;
+    use crate::state::AppContext;
+    use std::fs;
+
+    fn dataset(second_agent: &str) -> super::super::telemetry::NormalizedTelemetryDataset {
+        let root = std::env::temp_dir().join(format!("loom-lifetime-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root).unwrap();
+        let ctx = AppContext::new(Some(root.clone())).unwrap();
+        let dir = ctx.state_dir.join("telemetry");
+        fs::create_dir_all(&dir).unwrap();
+        let mut body = String::new();
+        for (i, (agent, origin)) in [("alpha", "interactive"), (second_agent, "automated")]
+            .into_iter()
+            .enumerate()
+        {
+            let event = json!({"schema_version":4,"event_id":format!("evt_{i}"),"event_type":"skill.invocation",
+       "skill_id":"diary","agent":agent,"origin":origin,"timestamp":"2026-06-07T00:00:00Z",
+       "privacy":{"raw_prompt_stored":false,"raw_code_stored":false,"redacted":true}});
+            body.push_str(&format!("{event}\n"));
+        }
+        fs::write(dir.join("events.jsonl"), body).unwrap();
+        let data = load_dataset(&ctx).unwrap();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(data.persisted_event_count, 2);
+        data
+    }
+
+    fn stats(
+        data: &super::super::telemetry::NormalizedTelemetryDataset,
+        origin: Option<TelemetryOrigin>,
+    ) -> Value {
+        let skills = BTreeSet::from(["diary".to_string()]);
+        let bindings = BTreeMap::from([(
+            "diary".to_string(),
+            BTreeSet::from(["alpha".to_string(), "beta".to_string()]),
+        )]);
+        aggregate_stats(
+            &skills,
+            &bindings,
+            data,
+            StatsScope {
+                agent: None,
+                origin,
+                since: None,
+            },
+            "2026-06-01T00:00:00Z".parse().unwrap(),
+            30,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn origin_filters_the_window_not_the_global_runtime_flag() {
+        let data = dataset("beta");
+        let all = stats(&data, None);
+        assert_eq!(all["window_events"], 2);
+        assert_eq!(all["skills"][0]["single_runtime"], false);
+        for origin in [TelemetryOrigin::Interactive, TelemetryOrigin::Automated] {
+            let selected = stats(&data, Some(origin));
+            assert_eq!(selected["window_events"], 1);
+            assert_eq!(selected["skills"][0]["attempt_count"], 1);
+            assert_eq!(selected["skills"][0]["single_runtime"], false);
+            assert_eq!(selected["single_runtime_scope"], "all_agents");
+        }
+    }
+
+    #[test]
+    fn a_filtered_empty_window_preserves_lifetime_but_not_scoped_counts() {
+        let data = dataset("alpha");
+        let selected = stats(&data, Some(TelemetryOrigin::Unknown));
+        assert_eq!(selected["window_events"], 0);
+        assert_eq!(selected["skills"][0]["last_used"], Value::Null);
+        assert_eq!(selected["skills"][0]["category"], "zombie");
+        assert_eq!(selected["skills"][0]["single_runtime"], true);
     }
 }

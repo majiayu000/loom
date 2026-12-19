@@ -64,7 +64,10 @@ fn telemetry_export_csv_preserves_v4_fields_and_legacy_rows() {
     let mut automated = interactive.clone();
     automated["event_id"] = json!("evt_automated");
     automated["origin"] = json!("automated");
-    write_file(&events_path, &format!("{v2}\n{v3}\n{interactive}\n{automated}\n"));
+    write_file(
+        &events_path,
+        &format!("{v2}\n{v3}\n{interactive}\n{automated}\n"),
+    );
     let output_path = root.path().join("events.csv");
     let output_arg = output_path.to_string_lossy().into_owned();
     let (output, envelope) = run_loom(

@@ -501,9 +501,9 @@ fn add_skill_tags(
 
 fn skill_row_to_json(row: SkillReadRow) -> Value {
     let source_status = row.source_status.unwrap_or("missing");
-    let binding_ids = row.binding_ids.into_iter().collect::<Vec<_>>();
-    let target_ids = row.target_ids.into_iter().collect::<Vec<_>>();
-    let observed_target_ids = row.observed_target_ids.into_iter().collect::<Vec<_>>();
+    let binding_ids = row.binding_ids;
+    let target_ids = row.target_ids;
+    let observed_target_ids = row.observed_target_ids;
     let warnings = row.warnings;
     let trust = row.trust.unwrap_or_else(|| "unknown".to_string());
     let next_actions = next_actions(source_status, &warnings, row.projection_count);
@@ -525,10 +525,10 @@ fn skill_row_to_json(row: SkillReadRow) -> Value {
         "release_tags": row.release_tags,
         "snapshot_tags": row.snapshot_tags,
         "observed_imported": row.observed_imported,
-        "sources": row.sources.into_iter().collect::<Vec<_>>(),
-        "compatible_agents": row.compatible_agents.into_iter().collect::<Vec<_>>(),
+        "sources": row.sources,
+        "compatible_agents": row.compatible_agents,
         "compatible_targets": row.compatible_targets.into_values().collect::<Vec<_>>(),
-        "profile_ids": row.profile_ids.into_iter().collect::<Vec<_>>(),
+        "profile_ids": row.profile_ids,
         "binding_ids": binding_ids,
         "workspace_matchers": row.workspace_matchers.into_values().collect::<Vec<_>>(),
         "warnings": warnings,

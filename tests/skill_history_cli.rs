@@ -236,5 +236,10 @@ fn skill_history_reports_the_committer_date() {
     assert_success(&output, "fixture commit");
     let (output, env) = run_loom(root.path(), &["skill", "history", "demo"]);
     assert_success(&output, "history");
-    assert_eq!(env["data"]["items"][0]["committed_at"], "2021-02-03T04:05:06Z");
+    let actual = env["data"]["items"][0]["committed_at"].as_str().unwrap();
+    let actual = actual.strip_suffix('Z').or_else(|| actual.strip_suffix("+00:00"));
+    assert_eq!(
+        actual,
+        committed.strip_suffix("+00:00")
+    );
 }

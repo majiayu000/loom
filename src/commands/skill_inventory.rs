@@ -467,18 +467,18 @@ fn add_skill_tags(
         ));
     }
     for line in String::from_utf8_lossy(&output.stdout).lines() {
-        let mut fields = line.splitn(3, '\0');
-        let (Some(tag), Some(kind), Some(subject)) = (fields.next(), fields.next(), fields.next())
-        else {
+        let Some((tag, meta)) = line.split_once('\0') else {
             continue;
         };
         if let Some(rest) = tag.strip_prefix("release/") {
             if let Some((skill_id, version)) = rest.split_once('/') {
                 // A skill named "skillset" can use this ref shape with a slash version.
                 if skill_id == "skillset"
-                    && kind == "tag"
-                    && let Some((set, set_version)) = version.split_once('/')
-                    && subject == format!("release skillset {set} {set_version}")
+                    && let Some(parts) = version.split_once('/')
+                    && meta
+                        .strip_prefix("tag\0release skillset ")
+                        .and_then(|s| s.split_once(' '))
+                        == Some(parts)
                 {
                     continue;
                 }

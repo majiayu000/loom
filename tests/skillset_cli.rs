@@ -963,7 +963,12 @@ fn inventory_distinguishes_skillset_releases_from_skill_versions_with_slashes() 
     );
     git_stdout(
         root,
-        &["-c", "tag.gpgSign=false", "tag", "release/skillset/legacy/v2"],
+        &[
+            "-c",
+            "tag.gpgSign=false",
+            "tag",
+            "release/skillset/legacy/v2",
+        ],
     );
 
     let (output, env) = run_loom(root, &["skill", "list"]);

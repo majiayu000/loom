@@ -450,23 +450,17 @@ fn add_skill_tags(
         return Ok(());
     }
 
-    let output = gitops::run_git_allow_failure(
+    let output = gitops::run_git(
         ctx,
         &[
             "tag",
             "--list",
-            "--format=%(refname:strip=2)%00%(objecttype)%00%(subject)",
+            "--format=%(refname:strip=2)%00%(objecttype)%00%(subject)%00",
             "release/*",
             "snapshot/*",
         ],
     )?;
-    if !output.status.success() {
-        return Err(anyhow::anyhow!(
-            "failed to list git tags: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    for line in String::from_utf8_lossy(&output.stdout).lines() {
+    for line in output.lines() {
         let Some((tag, meta)) = line.split_once('\0') else {
             continue;
         };
@@ -481,6 +475,7 @@ fn add_skill_tags(
             && let Some(parts) = version.split_once('/')
             && meta
                 .strip_prefix("tag\0release skillset ")
+                .and_then(|s| s.strip_suffix('\0'))
                 .and_then(|s| s.split_once(' '))
                 == Some(parts)
         {

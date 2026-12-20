@@ -236,5 +236,5 @@ fn skill_history_reports_the_committer_date() {
     assert_success(&output, "fixture commit");
     let (output, env) = run_loom(root.path(), &["skill", "history", "demo"]);
     assert_success(&output, "history");
-    assert_eq!(env["data"]["items"][0]["committed_at"], committed);
+    assert_eq!(env["data"]["items"][0]["committed_at"], "2021-02-03T04:05:06Z");
 }

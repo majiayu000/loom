@@ -196,7 +196,7 @@ fn skill_history_refs(
         ctx,
         &[
             "for-each-ref",
-            "--format=%(objectname)\t%(*objectname)\t%(refname:short)",
+            "--format=%(objectname)\t%(*objectname)\t%(refname:strip=2)",
             "refs/tags/snapshot",
             "refs/tags/release",
             "refs/tags/recovery",

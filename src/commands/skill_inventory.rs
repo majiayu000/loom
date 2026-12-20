@@ -438,6 +438,12 @@ fn observed_inventory_source(source_path: &Path) -> Option<PathBuf> {
     fs::canonicalize(source_path).ok()
 }
 
+// Keep the delimiter scan shared by the inventory's three path components.
+#[inline(never)]
+fn split_tag_path(path: &str) -> Option<(&str, &str)> {
+    path.split_once('/')
+}
+
 fn add_skill_tags(
     ctx: &AppContext,
     rows: &mut BTreeMap<String, SkillReadRow>,
@@ -464,15 +470,15 @@ fn add_skill_tags(
         let Some((tag, meta)) = line.split_once('\0') else {
             continue;
         };
-        let Some((family, rest)) = tag.split_once('/') else {
+        let Some((family, rest)) = split_tag_path(tag) else {
             continue;
         };
-        let Some((skill_id, version)) = rest.split_once('/') else {
+        let Some((skill_id, version)) = split_tag_path(rest) else {
             continue;
         };
         if family == "release"
             && skill_id == "skillset"
-            && let Some(parts) = version.split_once('/')
+            && let Some(parts) = split_tag_path(version)
             && meta
                 .strip_prefix("tag\0release skillset ")
                 .and_then(|s| s.strip_suffix('\0'))

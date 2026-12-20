@@ -237,9 +237,8 @@ fn skill_history_reports_the_committer_date() {
     let (output, env) = run_loom(root.path(), &["skill", "history", "demo"]);
     assert_success(&output, "history");
     let actual = env["data"]["items"][0]["committed_at"].as_str().unwrap();
-    let actual = actual.strip_suffix('Z').or_else(|| actual.strip_suffix("+00:00"));
-    assert_eq!(
-        actual,
-        committed.strip_suffix("+00:00")
-    );
+    let actual = actual
+        .strip_suffix('Z')
+        .or_else(|| actual.strip_suffix("+00:00"));
+    assert_eq!(actual, committed.strip_suffix("+00:00"));
 }

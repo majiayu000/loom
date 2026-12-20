@@ -214,3 +214,34 @@ fn skill_history_warns_on_malformed_operation_records() {
         "malformed operation should not hide valid history"
     );
 }
+
+#[test]
+fn skill_history_reports_the_committer_date() {
+    let root = TestDir::new("skill-history-committer-date");
+    git_success(root.path(), &["init", "-q"]);
+    write_skill(root.path(), "demo", "# Demo\n");
+    git_success(root.path(), &["add", "--", "skills/demo"]);
+    let committed = "2021-02-03T04:05:06+00:00";
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root.path())
+        .args([
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+        ])
+        .args(["-c", "commit.gpgsign=false", "commit", "-m", "add demo"])
+        .env("GIT_AUTHOR_DATE", "2001-01-01T00:00:00+00:00")
+        .env("GIT_COMMITTER_DATE", committed)
+        .output()
+        .expect("run git commit");
+    assert_success(&output, "fixture commit");
+    let (output, env) = run_loom(root.path(), &["skill", "history", "demo"]);
+    assert_success(&output, "history");
+    let actual = env["data"]["items"][0]["committed_at"].as_str().unwrap();
+    let actual = actual
+        .strip_suffix('Z')
+        .or_else(|| actual.strip_suffix("+00:00"));
+    assert_eq!(actual, committed.strip_suffix("+00:00"));
+}

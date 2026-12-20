@@ -156,7 +156,7 @@ fn skill_history_commits(
             "log",
             &limit_arg,
             "--date=iso-strict",
-            "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%s%x1e",
+            "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%cI%x1f%s%x1e",
             range,
             "--",
             skill_rel,

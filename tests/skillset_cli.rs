@@ -932,3 +932,55 @@ fn skillset_rollback_rejects_missing_current_definition() {
     assert_eq!(env["error"]["code"], json!("SKILL_NOT_FOUND"));
     assert_eq!(read_skillsets(&root)["skillsets"], json!([]));
 }
+
+#[test]
+fn inventory_distinguishes_skillset_releases_from_skill_versions_with_slashes() {
+    let temp = TestDir::new("skillset-release-inventory");
+    let root = temp.path();
+    write_fixture_skill(&temp, "fixflow", "Use when fixing tests.");
+    let (output, env) = run_loom(root, &["skillset", "create", "coding-flow"]);
+    assert!(output.status.success(), "{env}");
+    let (output, env) = run_loom(root, &["skillset", "release", "coding-flow", "v1.0.0"]);
+    assert!(output.status.success(), "{env}");
+    let (output, env) = run_loom(root, &["skill", "list"]);
+    assert!(output.status.success(), "{env}");
+    let skills = env["data"]["skills"].as_array().expect("skills");
+    assert!(!skills.iter().any(|row| row["skill_id"] == "skillset"));
+
+    write_fixture_skill(&temp, "skillset", "Use when testing a literal skill name.");
+    let (output, env) = run_loom(root, &["skill", "release", "skillset", "channel/v1"]);
+    assert!(output.status.success(), "{env}");
+    // A lightweight tag inherits its target commit's subject in Git's ref format.
+    git_stdout(
+        root,
+        &[
+            "commit",
+            "--no-gpg-sign",
+            "--allow-empty",
+            "-m",
+            "release skillset legacy v2",
+        ],
+    );
+    git_stdout(
+        root,
+        &[
+            "-c",
+            "tag.gpgSign=false",
+            "tag",
+            "release/skillset/legacy/v2",
+        ],
+    );
+
+    let (output, env) = run_loom(root, &["skill", "list"]);
+    assert!(output.status.success(), "{env}");
+    let row = env["data"]["skills"]
+        .as_array()
+        .expect("skills")
+        .iter()
+        .find(|row| row["skill_id"] == "skillset")
+        .expect("real skillset skill");
+    let versions = row["release_tags"].as_array().expect("release tags");
+    assert_eq!(versions.len(), 2, "{versions:?}");
+    assert!(versions.contains(&json!("channel/v1")));
+    assert!(versions.contains(&json!("legacy/v2")));
+}

@@ -438,6 +438,12 @@ fn observed_inventory_source(source_path: &Path) -> Option<PathBuf> {
     fs::canonicalize(source_path).ok()
 }
 
+// Keep the delimiter scan shared by the inventory's three path components.
+#[inline(never)]
+fn split_tag_path(path: &str) -> Option<(&str, &str)> {
+    path.split_once('/')
+}
+
 fn add_skill_tags(
     ctx: &AppContext,
     rows: &mut BTreeMap<String, SkillReadRow>,
@@ -450,36 +456,54 @@ fn add_skill_tags(
         return Ok(());
     }
 
-    let output = gitops::run_git_allow_failure(ctx, &["tag", "--list"])?;
-    if !output.status.success() {
-        return Err(anyhow::anyhow!(
-            "failed to list git tags: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    for tag in String::from_utf8_lossy(&output.stdout).lines() {
-        if let Some(rest) = tag.strip_prefix("release/") {
-            if let Some((skill_id, version)) = rest.split_once('/') {
-                let row = skill_row(rows, skill_id);
-                row.sources.insert("release_tag");
-                row.release_tags.push(version.to_string());
-            }
-        } else if let Some(rest) = tag.strip_prefix("snapshot/")
-            && let Some((skill_id, snapshot)) = rest.split_once('/')
+    let output = gitops::run_git(
+        ctx,
+        &[
+            "tag",
+            "--list",
+            "--format=%(refname:strip=2)%00%(objecttype)%00%(subject)%00",
+            "release/*",
+            "snapshot/*",
+        ],
+    )?;
+    for line in output.lines() {
+        let Some((tag, meta)) = line.split_once('\0') else {
+            continue;
+        };
+        let Some((family, rest)) = split_tag_path(tag) else {
+            continue;
+        };
+        let Some((skill_id, version)) = split_tag_path(rest) else {
+            continue;
+        };
+        if family == "release"
+            && skill_id == "skillset"
+            && let Some(parts) = split_tag_path(version)
+            && meta
+                .strip_prefix("tag\0release skillset ")
+                .and_then(|s| s.strip_suffix('\0'))
+                .and_then(|s| s.split_once(' '))
+                == Some(parts)
         {
-            let row = skill_row(rows, skill_id);
-            row.sources.insert("snapshot_tag");
-            row.snapshot_tags.push(snapshot.to_string());
+            continue;
         }
+        let row = skill_row(rows, skill_id);
+        let (source, tags) = if family == "release" {
+            ("release_tag", &mut row.release_tags)
+        } else {
+            ("snapshot_tag", &mut row.snapshot_tags)
+        };
+        row.sources.insert(source);
+        tags.push(version.to_string());
     }
     Ok(())
 }
 
 fn skill_row_to_json(row: SkillReadRow) -> Value {
     let source_status = row.source_status.unwrap_or("missing");
-    let binding_ids = row.binding_ids.into_iter().collect::<Vec<_>>();
-    let target_ids = row.target_ids.into_iter().collect::<Vec<_>>();
-    let observed_target_ids = row.observed_target_ids.into_iter().collect::<Vec<_>>();
+    let binding_ids = row.binding_ids;
+    let target_ids = row.target_ids;
+    let observed_target_ids = row.observed_target_ids;
     let warnings = row.warnings;
     let trust = row.trust.unwrap_or_else(|| "unknown".to_string());
     let next_actions = next_actions(source_status, &warnings, row.projection_count);
@@ -501,10 +525,10 @@ fn skill_row_to_json(row: SkillReadRow) -> Value {
         "release_tags": row.release_tags,
         "snapshot_tags": row.snapshot_tags,
         "observed_imported": row.observed_imported,
-        "sources": row.sources.into_iter().collect::<Vec<_>>(),
-        "compatible_agents": row.compatible_agents.into_iter().collect::<Vec<_>>(),
+        "sources": row.sources,
+        "compatible_agents": row.compatible_agents,
         "compatible_targets": row.compatible_targets.into_values().collect::<Vec<_>>(),
-        "profile_ids": row.profile_ids.into_iter().collect::<Vec<_>>(),
+        "profile_ids": row.profile_ids,
         "binding_ids": binding_ids,
         "workspace_matchers": row.workspace_matchers.into_values().collect::<Vec<_>>(),
         "warnings": warnings,

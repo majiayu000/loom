@@ -35,7 +35,7 @@ fn event_line(id: &str, event_type: &str, skill: &str, timestamp: &str, success:
 }
 
 #[test]
-fn telemetry_export_reads_v2_and_redacts_v3_observed_name() {
+fn telemetry_export_csv_preserves_v4_fields_and_legacy_rows() {
     let root = TestDir::new("telemetry-export-v2-v3");
     let events_path = root.path().join("state/telemetry/events.jsonl");
     let v2 = json!({
@@ -56,7 +56,18 @@ fn telemetry_export_reads_v2_and_redacts_v3_observed_name() {
         "metrics": {},
         "privacy": {"raw_prompt_stored": false, "raw_code_stored": false, "redacted": true}
     });
-    write_file(&events_path, &format!("{v2}\n{v3}\n"));
+    let mut interactive = v2.clone();
+    interactive["schema_version"] = json!(4);
+    interactive["event_id"] = json!("evt_interactive");
+    interactive["turn_hash"] = json!("sha256:fixture-turn");
+    interactive["origin"] = json!("interactive");
+    let mut automated = interactive.clone();
+    automated["event_id"] = json!("evt_automated");
+    automated["origin"] = json!("automated");
+    write_file(
+        &events_path,
+        &format!("{v2}\n{v3}\n{interactive}\n{automated}\n"),
+    );
     let output_path = root.path().join("events.csv");
     let output_arg = output_path.to_string_lossy().into_owned();
     let (output, envelope) = run_loom(
@@ -71,10 +82,17 @@ fn telemetry_export_reads_v2_and_redacts_v3_observed_name() {
         ],
     );
     assert!(output.status.success(), "export failed: {envelope}");
-    assert_eq!(envelope["data"]["events_exported"], json!(2));
+    assert_eq!(envelope["data"]["events_exported"], json!(4));
     let csv = fs::read_to_string(output_path).unwrap();
     assert!(csv.lines().next().unwrap().contains("observed_skill_name"));
     assert!(csv.contains("retired-skill"));
+    let rows: Vec<_> = csv.lines().collect();
+    assert_eq!(rows.len(), 5);
+    assert!(rows[0].ends_with(",turn_hash,origin"));
+    assert!(rows[1].ends_with(",,"));
+    assert!(rows[2].ends_with(",,"));
+    assert!(rows[3].ends_with(",sha256:fixture-turn,interactive"));
+    assert!(rows[4].ends_with(",sha256:fixture-turn,automated"));
 }
 
 #[test]

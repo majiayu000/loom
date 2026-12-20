@@ -450,16 +450,38 @@ fn add_skill_tags(
         return Ok(());
     }
 
-    let output = gitops::run_git_allow_failure(ctx, &["tag", "--list"])?;
+    let output = gitops::run_git_allow_failure(
+        ctx,
+        &[
+            "tag",
+            "--list",
+            "--format=%(refname:strip=2)%00%(objecttype)%00%(subject)",
+            "release/*",
+            "snapshot/*",
+        ],
+    )?;
     if !output.status.success() {
         return Err(anyhow::anyhow!(
             "failed to list git tags: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
-    for tag in String::from_utf8_lossy(&output.stdout).lines() {
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let mut fields = line.splitn(3, '\0');
+        let (Some(tag), Some(kind), Some(subject)) = (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
         if let Some(rest) = tag.strip_prefix("release/") {
             if let Some((skill_id, version)) = rest.split_once('/') {
+                // A skill named "skillset" can use this ref shape with a slash version.
+                if skill_id == "skillset"
+                    && kind == "tag"
+                    && let Some((set, set_version)) = version.split_once('/')
+                    && subject == format!("release skillset {set} {set_version}")
+                {
+                    continue;
+                }
                 let row = skill_row(rows, skill_id);
                 row.sources.insert("release_tag");
                 row.release_tags.push(version.to_string());

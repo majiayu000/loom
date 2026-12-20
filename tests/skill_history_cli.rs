@@ -212,7 +212,6 @@ fn skill_history_warns_on_malformed_operation_records() {
     );
 }
 
-
 #[test]
 fn skill_history_reports_the_committer_date() {
     let root = TestDir::new("skill-history-committer-date");

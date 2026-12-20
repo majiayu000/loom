@@ -54,6 +54,9 @@ fn skill_history_lists_commits_refs_diff_stats_and_operations() {
         &run_loom(root.path(), &["skill", "release", "demo", "v1.0.0"]).0,
         "release",
     );
+    // A branch with the same name must not hide the release tag from history.
+    git_success(root.path(), &["config", "core.warnAmbiguousRefs", "true"]);
+    git_success(root.path(), &["branch", "release/demo/v1.0.0", "HEAD"]);
 
     let (output, env) = run_loom(
         root.path(),

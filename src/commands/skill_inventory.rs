@@ -470,29 +470,30 @@ fn add_skill_tags(
         let Some((tag, meta)) = line.split_once('\0') else {
             continue;
         };
-        if let Some(rest) = tag.strip_prefix("release/") {
-            if let Some((skill_id, version)) = rest.split_once('/') {
-                // A skill named "skillset" can use this ref shape with a slash version.
-                if skill_id == "skillset"
-                    && let Some(parts) = version.split_once('/')
-                    && meta
-                        .strip_prefix("tag\0release skillset ")
-                        .and_then(|s| s.split_once(' '))
-                        == Some(parts)
-                {
-                    continue;
-                }
-                let row = skill_row(rows, skill_id);
-                row.sources.insert("release_tag");
-                row.release_tags.push(version.to_string());
-            }
-        } else if let Some(rest) = tag.strip_prefix("snapshot/")
-            && let Some((skill_id, snapshot)) = rest.split_once('/')
+        let Some((family, rest)) = tag.split_once('/') else {
+            continue;
+        };
+        let Some((skill_id, version)) = rest.split_once('/') else {
+            continue;
+        };
+        if family == "release"
+            && skill_id == "skillset"
+            && let Some(parts) = version.split_once('/')
+            && meta
+                .strip_prefix("tag\0release skillset ")
+                .and_then(|s| s.split_once(' '))
+                == Some(parts)
         {
-            let row = skill_row(rows, skill_id);
-            row.sources.insert("snapshot_tag");
-            row.snapshot_tags.push(snapshot.to_string());
+            continue;
         }
+        let row = skill_row(rows, skill_id);
+        let (source, tags) = if family == "release" {
+            ("release_tag", &mut row.release_tags)
+        } else {
+            ("snapshot_tag", &mut row.snapshot_tags)
+        };
+        row.sources.insert(source);
+        tags.push(version.to_string());
     }
     Ok(())
 }

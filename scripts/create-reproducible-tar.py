@@ -44,14 +44,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="archive path outside the source directory")
-    parser.add_argument("--mtime", type=int, required=True)
+    parser.add_argument("--mtime", type=int, required=True, help="Unix timestamp in seconds (0 to 4294967295)")
     args = parser.parse_args()
     if not args.source.is_dir():
         parser.error(f"source is not a directory: {args.source}")
     if args.output.resolve().is_relative_to(args.source.resolve()):
         parser.error("output must be outside the source directory")
-    if args.mtime < 0:
-        parser.error("mtime must be non-negative")
+    # Gzip stores MTIME in an unsigned four-byte header field.
+    if not 0 <= args.mtime <= 0xFFFFFFFF:
+        parser.error("mtime must be between 0 and 4294967295 seconds")
     create_archive(args.source, args.output, args.mtime)
 
 

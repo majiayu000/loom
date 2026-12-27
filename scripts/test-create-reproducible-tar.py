@@ -50,6 +50,43 @@ class ReproducibleTarTest(unittest.TestCase):
             self.assert_rejects_output(source, alias / "bundle.tar.gz")
             self.assertFalse((source / "bundle.tar.gz").exists())
 
+    def test_invalid_mtime_leaves_output_untouched(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            root = Path(tmp)
+            source = root / "bundle"
+            source.mkdir()
+            existing = root / "previous.tar.gz"
+            existing.write_bytes(b"previous archive")
+            new = root / "new" / "bundle.tar.gz"
+            for mtime in (-1, 0x100000000, 1735689600000):
+                for output in (existing, new):
+                    with self.subTest(mtime=mtime, output=output):
+                        result = subprocess.run(
+                            [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", str(mtime)],
+                            capture_output=True, text=True,
+                        )
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn("mtime", result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+                        self.assertEqual(existing.read_bytes(), b"previous archive")
+                        self.assertFalse(new.parent.exists())
+
+    def test_gzip_mtime_boundaries_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            root = Path(tmp)
+            source = root / "bundle"
+            source.mkdir()
+            output = root / "bundle.tar.gz"
+            for mtime in (0, 0xFFFFFFFF):
+                with self.subTest(mtime=mtime):
+                    subprocess.run(
+                        [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", str(mtime)],
+                        check=True,
+                    )
+                    self.assertEqual(int.from_bytes(output.read_bytes()[4:8], "little"), mtime)
+                    with tarfile.open(output, "r:gz") as archive:
+                        self.assertEqual(archive.getmember("bundle").mtime, mtime)
+
     def test_archives_are_identical_and_metadata_is_normalized(self) -> None:
         with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
             root = Path(tmp)

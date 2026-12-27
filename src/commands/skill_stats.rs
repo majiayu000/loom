@@ -57,12 +57,16 @@ impl AttemptAggregate {
     }
 
     fn json(&self, last_used_field: &str) -> Value {
+        let error_rate = if self.attempt_count >= ERROR_RATE_MIN_SAMPLE {
+            Some(self.error_count as f64 / self.attempt_count as f64)
+        } else {
+            None
+        };
         let mut value = json!({
             "invocation_count": self.invocation_count,
             "error_count": self.error_count,
             "attempt_count": self.attempt_count,
-            "error_rate": (self.attempt_count >= ERROR_RATE_MIN_SAMPLE)
-                .then(|| self.error_count as f64 / self.attempt_count as f64),
+            "error_rate": error_rate,
             "error_sample_size": self.attempt_count,
             "failure_categories": self.failure_categories,
         });
@@ -501,6 +505,24 @@ mod tests {
     use chrono::TimeZone;
 
     use super::*;
+
+    #[test]
+    fn error_rate_is_null_until_the_minimum_sample() {
+        for (attempt_count, error_count, expected) in [
+            (0, 0, Value::Null),
+            (4, 2, Value::Null),
+            (5, 0, json!(0.0)),
+            (5, 2, json!(0.4)),
+            (6, 3, json!(0.5)),
+        ] {
+            let aggregate = AttemptAggregate {
+                attempt_count,
+                error_count,
+                ..AttemptAggregate::default()
+            };
+            assert_eq!(aggregate.json("last_used")["error_rate"], expected);
+        }
+    }
 
     #[test]
     fn aggregation_overflow_fails_without_partial_output() {

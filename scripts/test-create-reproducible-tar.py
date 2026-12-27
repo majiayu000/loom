@@ -16,6 +16,40 @@ SCRIPT = Path(__file__).with_name("create-reproducible-tar.py")
 
 
 class ReproducibleTarTest(unittest.TestCase):
+    def assert_rejects_output(self, source: Path, output: Path) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", "0"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("output must be outside the source directory", result.stderr)
+
+    def test_nested_output_is_rejected_before_creating_directories(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            source = Path(tmp) / "bundle"
+            source.mkdir()
+            output = source / "artifacts" / "bundle.tar.gz"
+            self.assert_rejects_output(source, output)
+            self.assertFalse(output.parent.exists())
+
+    def test_existing_output_in_source_is_preserved(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            source = Path(tmp) / "bundle"
+            source.mkdir()
+            output = source / "bundle.tar.gz"
+            output.write_bytes(b"previous output")
+            self.assert_rejects_output(source, output)
+            self.assertEqual(output.read_bytes(), b"previous output")
+
+    def test_output_through_alias_to_source_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            source = Path(tmp) / "bundle"
+            source.mkdir()
+            alias = Path(tmp) / "alias"
+            alias.symlink_to(source, target_is_directory=True)
+            self.assert_rejects_output(source, alias / "bundle.tar.gz")
+            self.assertFalse((source / "bundle.tar.gz").exists())
+
     def test_archives_are_identical_and_metadata_is_normalized(self) -> None:
         with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
             root = Path(tmp)

@@ -202,7 +202,9 @@ function TrashEntryDetail({
   readOnly: boolean;
   onSuccess: () => void;
 }) {
-  const [confirmPurge, setConfirmPurge] = useState(false);
+  const [purgeTarget, setPurgeTarget] = useState<string | null>(null);
+  const confirmPurge = purgeTarget === entry.trash_id;
+  useEffect(() => setPurgeTarget(null), [entry.trash_id]);
   const restore = useMutation();
   const purge = useMutation();
   const mutationDisabled = readOnly || restore.busy || purge.busy;
@@ -218,9 +220,9 @@ function TrashEntryDetail({
   };
 
   const runPurge = () => {
-    if (mutationDisabled) return;
+    if (mutationDisabled || !confirmPurge) return;
     purge.run(`purge ${entry.trash_id}`, () => api.skillTrashPurge(entry.trash_id), () => {
-      setConfirmPurge(false);
+      setPurgeTarget(null);
       onSuccess();
     });
   };
@@ -252,7 +254,7 @@ function TrashEntryDetail({
           </button>
           <button type="button"
             className="btn ghost danger"
-            onClick={() => setConfirmPurge((value) => !value)}
+            onClick={() => setPurgeTarget(confirmPurge ? null : entry.trash_id)}
             disabled={mutationDisabled}
             title={mutationTitle}
           >
@@ -268,7 +270,7 @@ function TrashEntryDetail({
               This only purges <span>{entry.trash_id}</span>.
             </div>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
-              <button type="button" className="btn ghost" onClick={() => setConfirmPurge(false)} disabled={purge.busy}>
+              <button type="button" className="btn ghost" onClick={() => setPurgeTarget(null)} disabled={purge.busy}>
                 Cancel
               </button>
               <button type="button"

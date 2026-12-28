@@ -758,6 +758,27 @@ describe("SkillsPage — trash UI", () => {
     });
   });
 
+  it("requires a fresh purge confirmation when switching trash entries", async () => {
+    const first = makeTrashEntry();
+    const second = makeTrashEntry({ trash_id: "second-id" });
+    vi.mocked(api.skillTrashList).mockResolvedValue({ items: [first, second] });
+    renderPage();
+    openTrashView();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Purge" }));
+    expect(screen.getByRole("button", { name: "Purge forever" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("row", { name: /second-id/ }));
+    expect(screen.queryByRole("button", { name: "Purge forever" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("row", { name: new RegExp(first.trash_id) }));
+    expect(screen.queryByRole("button", { name: "Purge forever" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("row", { name: /second-id/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Purge" }));
+    fireEvent.click(screen.getByRole("button", { name: "Purge forever" }));
+    expect(api.skillTrashPurge).toHaveBeenCalledTimes(1);
+    expect(api.skillTrashPurge).toHaveBeenCalledWith("second-id");
+  });
+
   it("keeps an open purge confirmation read-only safe", async () => {
     const view = renderPage();
     openTrashView();

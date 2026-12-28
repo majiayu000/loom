@@ -194,7 +194,7 @@ export function SyncPage({ remote, queuedWriteCount, operationCounts, registryRo
                 aria-label="Remote URL"
                 style={inputStyle}
               />
-              <button type="button"
+              <button type="submit"
                 className="btn"
                 disabled={readOnly || syncBusy || remoteUrl.trim().length === 0}
                 title={readOnly ? "registry offline" : "set origin remote URL"}

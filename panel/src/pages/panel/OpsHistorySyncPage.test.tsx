@@ -232,6 +232,34 @@ describe("Ops, History, and Sync pages", () => {
     expect(screen.queryByRole("button", { name: /Open (skill|target|binding)/ })).not.toBeInTheDocument();
   });
 
+  it.each([false, true])("submits the remote URL by clicking the action (configured=%s)", async (configured) => {
+    vi.spyOn(api, "opsHistoryDiagnose").mockResolvedValue(diagnosePayload());
+    const save = vi.spyOn(api, "remoteSet").mockResolvedValue({ ok: true, cmd: "remote.set", request_id: "req-remote" });
+    const onMutation = vi.fn();
+    const url = "https://example.invalid/registry.git";
+    render(
+      <SyncPage
+        remote={{ configured, url: configured ? "https://example.invalid/old.git" : "", operation_counts: ZERO_OPERATION_COUNTS }}
+        queuedWriteCount={0}
+        operationCounts={ZERO_OPERATION_COUNTS}
+        registryRoot="/tmp/loom"
+        readOnly={false}
+        onMutation={onMutation}
+      />,
+    );
+    const button = screen.getByRole("button", { name: configured ? "Update" : "Set" });
+    const input = screen.getByRole("textbox", { name: "Remote URL" });
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(button).toBeDisabled();
+    fireEvent.change(input, { target: { value: `  ${url}  ` } });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith({ url });
+    expect(onMutation).toHaveBeenCalledTimes(1);
+  });
+
   it("exposes a manual Sync history diagnosis action", async () => {
     const diagnose = vi.spyOn(api, "opsHistoryDiagnose").mockResolvedValue(diagnosePayload());
 

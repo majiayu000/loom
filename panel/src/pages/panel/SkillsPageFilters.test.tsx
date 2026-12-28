@@ -172,11 +172,16 @@ describe("SkillsPage filters and detail tabs", () => {
 
     expect(screen.getByText("No matching skills")).toBeInTheDocument();
     expect(screen.getByText("No skills match the selected filters.")).toBeInTheDocument();
+    const capture = screen.getByRole("button", { name: "Capture" });
+    expect(capture).toBeDisabled();
+    fireEvent.click(capture);
+    expect(api.commitProjection).not.toHaveBeenCalled();
     expect(screen.queryByText("No tracked skills yet")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
 
     expect((screen.getByLabelText("Source status filter") as HTMLSelectElement).value).toBe("all");
+    expect(capture).toBeEnabled();
     expect(within(screen.getByRole("table")).getByText("ready-skill")).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getByText("attention-skill")).toBeInTheDocument();
   });

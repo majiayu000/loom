@@ -65,9 +65,7 @@ export function SkillsPage({
   });
   const sel =
     filtered.find((s) => s.id === selectedSkill || s.name === selectedSkill) ??
-    filtered[0] ??
-    skills.find((s) => s.id === selectedSkill || s.name === selectedSkill) ??
-    skills[0];
+    filtered[0];
   const capture = useMutation();
   const selectedSkillBindings = sel ? captureBindingsForSkill(sel.name, bindings, projections) : [];
   const bindingOptionKey = selectedSkillBindings.map((b) => `${b.id}\u001f${b.target}\u001f${b.method}`).join("\u001e");

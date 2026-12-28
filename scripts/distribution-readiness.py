@@ -79,7 +79,11 @@ def main() -> int:
 
     match = re.fullmatch(
         r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-        r"(?:[-+][0-9A-Za-z.-]+)?",
+        # Use the release-contract grammar: numeric prerelease identifiers
+        # are canonical, while build identifiers may contain leading zeroes.
+        r"(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+        r"(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?"
+        r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
         args.tag,
     )
     if not match:

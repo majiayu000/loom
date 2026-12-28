@@ -271,7 +271,7 @@ fn optional_publish_skips_are_visible_in_release_summary() {
 }
 
 #[test]
-fn distribution_readiness_accepts_complete_release_fixture() {
+fn distribution_readiness_validates_release_tags_with_complete_assets() {
     let fixture = TestDir::new("distribution-readiness-complete");
     let readme = fixture.path().join("README.md");
     write_file(
@@ -279,36 +279,44 @@ fn distribution_readiness_accepts_complete_release_fixture() {
         "curl -fsSL https://raw.githubusercontent.com/majiayu000/loom/main/scripts/install.sh | sh\n",
     );
     let release = fixture.path().join("release.json");
-    write_file(
-        &release,
-        r#"{
-          "tag_name": "v9.8.7",
+    let template = r#"{
+          "tag_name": "v@VERSION@",
           "draft": false,
           "assets": [
             {"name": "SHA256SUMS", "state": "uploaded", "size": 320},
-            {"name": "skillloom-9.8.7-aarch64-apple-darwin.tar.gz", "state": "uploaded", "size": 1},
-            {"name": "skillloom-9.8.7-x86_64-apple-darwin.tar.gz", "state": "uploaded", "size": 1},
-            {"name": "skillloom-9.8.7-x86_64-unknown-linux-gnu.tar.gz", "state": "uploaded", "size": 1}
+            {"name": "skillloom-@VERSION@-aarch64-apple-darwin.tar.gz", "state": "uploaded", "size": 1},
+            {"name": "skillloom-@VERSION@-x86_64-apple-darwin.tar.gz", "state": "uploaded", "size": 1},
+            {"name": "skillloom-@VERSION@-x86_64-unknown-linux-gnu.tar.gz", "state": "uploaded", "size": 1}
           ]
-        }"#,
-    );
-    let output = Command::new("python3")
-        .args([
-            "scripts/distribution-readiness.py",
-            "--tag",
-            "v9.8.7",
-            "--readme",
-        ])
-        .arg(&readme)
-        .arg("--release-json")
-        .arg(&release)
-        .output()
-        .expect("run distribution readiness fixture");
-    assert!(
-        output.status.success(),
-        "readiness failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+        }"#;
+    for (version, valid) in [
+        ("9.8.7", true),
+        ("9.8.7-rc.1+build.07", true),
+        ("9.8.7+001", true),
+        ("9.8.7-01", false),
+        ("9.8.7-rc..1", false),
+        ("9.8.7+build.", false),
+    ] {
+        let tag = format!("v{version}");
+        write_file(&release, &template.replace("@VERSION@", version));
+        let output = Command::new("python3")
+            .args([
+                "scripts/distribution-readiness.py",
+                "--tag",
+                &tag,
+                "--readme",
+            ])
+            .arg(&readme)
+            .arg("--release-json")
+            .arg(&release)
+            .output()
+            .expect("run distribution readiness fixture");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.success(), valid, "{tag}: {stderr}");
+        if !valid {
+            assert!(stderr.contains("invalid release tag"), "{tag}: {stderr}");
+        }
+    }
 }
 
 #[test]

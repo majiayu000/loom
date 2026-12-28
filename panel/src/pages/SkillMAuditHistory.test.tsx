@@ -126,6 +126,33 @@ describe("SkillMAuditHistory", () => {
     expect(opsSpy.mock.calls[1][0]).toEqual({ limit: 100, offset: 100 });
   });
 
+  it("does not skip audit pages while the next response is pending", async () => {
+    const middlePage = opsResponse([registryOperation({ skill: "middle", intent: "skill.add" })], true, 100);
+    let finish!: (page: typeof middlePage) => void;
+    const pending = new Promise<typeof middlePage>((resolve) => { finish = resolve; });
+    const opsSpy = vi.spyOn(api, "ops")
+      .mockResolvedValueOnce(opsResponse([registryOperation()], true))
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(opsResponse([], false, 200));
+
+    render(<SkillMAuditHistory live refreshKey={null} />);
+    const older = screen.getByRole("button", { name: "older" });
+    const newer = screen.getByRole("button", { name: "newer" });
+    await waitFor(() => expect(older).toBeEnabled());
+    fireEvent.click(older);
+    await waitFor(() => expect(opsSpy).toHaveBeenCalledTimes(2));
+    fireEvent.click(older);
+    expect(older).toBeDisabled();
+    expect(newer).toBeDisabled();
+    expect(opsSpy.mock.calls.map(([options]) => options?.offset)).toEqual([0, 100]);
+
+    finish(middlePage);
+    expect(await screen.findByText("middle skill import done")).toBeTruthy();
+    expect(newer).toBeEnabled();
+    fireEvent.click(older);
+    await waitFor(() => expect(opsSpy.mock.calls.map(([options]) => options?.offset)).toEqual([0, 100, 200]));
+  });
+
   it("can transition from offline to live without changing hook order", async () => {
     const opsSpy = vi
       .spyOn(api, "ops")

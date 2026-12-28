@@ -187,7 +187,10 @@ def copy_inputs(args: argparse.Namespace, staging: Path) -> None:
         extra = Path(extra_raw)
         if not extra.is_file():
             fail(f"extra release file is missing: {extra}")
-        shutil.copy2(extra, staging / extra.name)
+        destination = staging / extra.name
+        if destination.exists() or extra.name == MANIFEST:
+            fail(f"duplicate release bundle entry: {extra.name}")
+        shutil.copy2(extra, destination)
 
 
 def publish(args: argparse.Namespace) -> dict[str, str]:

@@ -130,7 +130,7 @@ describe("api v1 routes", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(payload));
     await expect(api.opsRetry()).rejects.toMatchObject({
       name: "ApiError", status: 200, path: "/api/v1/ops/retry",
-      message: "POST /api/v1/ops/retry returned an invalid command receipt; the change could not be confirmed",
+      message: "POST /api/v1/ops/retry: unconfirmed write",
     });
   });
 

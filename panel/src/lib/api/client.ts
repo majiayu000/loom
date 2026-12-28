@@ -327,7 +327,7 @@ export async function postJson(path: string, body: unknown): Promise<CommandEnve
     throw new ApiError(path, res.status, msg, envelope.error?.next_actions ?? []);
   }
   if (!isRecord(envelope) || envelope.ok !== true || typeof envelope.cmd !== "string" || typeof envelope.request_id !== "string") {
-    throw new ApiError(path, res.status, `POST ${path} returned an invalid command receipt; the change could not be confirmed`);
+    throw new ApiError(path, res.status, `POST ${path}: unconfirmed write`);
   }
   return envelope;
 }

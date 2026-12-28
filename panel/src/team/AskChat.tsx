@@ -26,6 +26,15 @@ export function answerAsk(
   const q = question.trim();
   if (!q) throw new Error("问题不能为空。");
 
+  const needle = q.toLowerCase();
+  if (signedIn) {
+    const exact = skills.filter(
+      (skill) =>
+        skill.slug.toLowerCase() === needle || skill.title.toLowerCase() === needle,
+    );
+    if (exact.length) return skillAnswer(exact);
+  }
+
   if (/登录|验证码|邮箱|注册/.test(q)) {
     return {
       text: "用工作邮箱收取验证码即可登录。首次验证会创建账号，不用设密码。网页刷新后要重新验证；桌面 App 会记住这次登录。",
@@ -82,21 +91,12 @@ export function answerAsk(
     };
   }
 
-  const needle = q.toLowerCase();
   const hits = skills.filter((skill) =>
     [skill.title, skill.slug, skill.description].some((field) =>
       field.toLowerCase().includes(needle),
     ),
   );
-  if (hits.length) {
-    return {
-      text:
-        hits.length === 1
-          ? "找到这个技能，点它可以打开详情。"
-          : `找到 ${hits.length} 个相关技能。`,
-      skills: hits.slice(0, 6),
-    };
-  }
+  if (hits.length) return skillAnswer(hits);
 
   if (!skills.length) {
     return {
@@ -105,6 +105,13 @@ export function answerAsk(
   }
   return {
     text: "目录里没有名称或用途对得上的技能。换个关键词，或问「有什么」。",
+  };
+}
+
+function skillAnswer(hits: AskSkillHit[]): AskAnswer {
+  return {
+    text: hits.length === 1 ? "找到这个技能，点它可以打开详情。" : `找到 ${hits.length} 个相关技能。`,
+    skills: hits.slice(0, 6),
   };
 }
 

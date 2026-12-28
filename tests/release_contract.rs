@@ -665,7 +665,11 @@ fn homebrew_tap_diff_error_fails_before_pr_lookup() {
 fn release_bundle_rejects_extra_path_collisions() {
     for (first, second, name) in [
         ("first/README.md", Some("second/README.md"), "README.md"),
-        ("first/contract-manifest.json", None, "contract-manifest.json"),
+        (
+            "first/contract-manifest.json",
+            None,
+            "contract-manifest.json",
+        ),
         ("first/loom", None, "loom"),
         ("first/contracts", None, "contracts"),
     ] {

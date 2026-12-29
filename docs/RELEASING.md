@@ -33,19 +33,12 @@ Configure repository secrets:
 ## Release Steps
 
 1. Set the same release version in `Cargo.toml`, `desktop/Cargo.toml`, and `desktop/tauri.conf.json`; update the root and desktop `Cargo.lock` package entries to match.
-2. Run local verification:
+2. From the repository root, run local verification:
 
    ```bash
-   cd panel && bun install --frozen-lockfile
-   cd panel && bun run typecheck
-   cd panel && bun run lint
-   cd panel && bun run test
-   cd panel && bun run build
-   make fmt-check
-   make lint
-   make test
-   make e2e
-   cargo publish --dry-run --locked
+   make panel-typecheck panel-lint panel-test panel-build &&
+     make fmt-check lint test e2e &&
+     cargo publish --dry-run --locked
    ```
 
 3. Commit the version bump.

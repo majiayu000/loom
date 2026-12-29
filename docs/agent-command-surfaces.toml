@@ -551,7 +551,7 @@ classification = "executable"
 [[example]]
 id = "releasing.archive_smoke"
 surface = "releasing"
-line_range = [101, 105]
+line_range = [94, 98]
 classification = "executable"
 [[example]]
 id = "release_workflow.homebrew_formula"

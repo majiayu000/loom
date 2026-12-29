@@ -51,6 +51,55 @@ class ReproducibleTarTest(unittest.TestCase):
             self.assert_rejects_output(source, alias / "bundle.tar.gz")
             self.assertFalse((source / "bundle.tar.gz").exists())
 
+    @unittest.skipUnless(os.name == "posix", "requires POSIX directory permissions")
+    def test_unreadable_directory_does_not_publish_a_partial_archive(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            root = Path(tmp)
+            source = root / "bundle"
+            blocked = source / "blocked"
+            blocked.mkdir(parents=True)
+            (blocked / "required.txt").write_bytes(b"required")
+            previous = root / "previous.tar.gz"
+            previous.write_bytes(b"previous archive")
+            fresh = root / "new.tar.gz"
+
+            blocked.chmod(0)
+            try:
+                if os.access(blocked, os.R_OK):
+                    self.skipTest("process can read directories with mode 000")
+                for output in (fresh, previous):
+                    with self.subTest(output=output):
+                        result = subprocess.run(
+                            [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", "0"],
+                            capture_output=True, text=True,
+                        )
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn(str(blocked), result.stderr)
+                        self.assertFalse(fresh.exists())
+                        self.assertEqual(previous.read_bytes(), b"previous archive")
+            finally:
+                blocked.chmod(0o700)
+
+    def test_directory_links_are_archived_without_following_them(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            root = Path(tmp)
+            source = root / "bundle"
+            source.mkdir()
+            outside = root / "outside"
+            outside.mkdir()
+            (outside / "not-in-bundle").write_bytes(b"outside")
+            (source / "linked").symlink_to("../outside", target_is_directory=True)
+            output = root / "bundle.tar.gz"
+            subprocess.run(
+                [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", "0"],
+                check=True,
+            )
+            with tarfile.open(output, "r:gz") as archive:
+                self.assertEqual(archive.getnames(), ["bundle", "bundle/linked"])
+                link = archive.getmember("bundle/linked")
+                self.assertTrue(link.issym())
+                self.assertEqual(link.linkname, "../outside")
+
     def test_invalid_mtime_leaves_output_untouched(self) -> None:
         with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
             root = Path(tmp)

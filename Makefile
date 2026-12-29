@@ -65,6 +65,7 @@ panel-lint: panel-install
 	cd $(PANEL_DIR) && bun run lint
 
 e2e:
+	bash scripts/test-e2e-envelope.sh
 	./scripts/e2e-agent-flow.sh
 
 perf-smoke: panel-build

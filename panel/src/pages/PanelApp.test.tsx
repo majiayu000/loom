@@ -501,6 +501,25 @@ describe("PanelApp status failure UI", () => {
     expect(window.location.hash).toBe("#/skills/typed-api-client");
   });
 
+  it("leaves keyboard events to the IME until the palette search is committed", async () => {
+    installSuccessfulFetchMock();
+    render(<PanelApp />);
+    await screen.findByRole("heading", { name: "Overview" });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const dialog = await screen.findByRole("dialog", { name: "Command palette" });
+    const input = within(dialog).getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "typed-api" } });
+    for (const key of ["ArrowDown", "ArrowUp", "Escape", "Enter"]) {
+      expect(fireEvent.keyDown(input, { key, isComposing: true })).toBe(true);
+    }
+    expect(fireEvent.keyDown(input, { key: "Enter", keyCode: 229 })).toBe(true);
+    expect(dialog).toBeInTheDocument();
+    expect(window.location.hash).not.toBe("#/skills/typed-api-client");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(window.location.hash).toBe("#/skills/typed-api-client"));
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
+  });
+
   it("finds a binding in the palette and opens its detail", async () => {
     installFetchMock(null, undefined, { withBinding: true });
     render(<PanelApp />);

@@ -78,3 +78,33 @@ describe("BindingsPage orphan cleanup", () => {
     });
   });
 });
+
+it("requires choosing an available target when a refresh removes the selection", async () => {
+  const add = vi.spyOn(api, "bindingAdd").mockResolvedValue({
+    ok: true,
+    cmd: "workspace.binding.add",
+    request_id: "req-add",
+  });
+  const remaining = { ...target, id: "target-2" };
+  const props = {
+    bindings: [binding], selectedBinding: null, onSelectBinding: vi.fn(),
+    readOnly: false, mutationVersion: 0, onMutation: vi.fn(),
+  };
+  const { rerender } = render(<BindingsPage {...props} targets={[target, remaining]} />);
+  fireEvent.click(screen.getByRole("button", { name: "New binding" }));
+  fireEvent.change(screen.getByLabelText("matcher value"), { target: { value: "/workspace" } });
+  rerender(<BindingsPage {...props} targets={[remaining]} />);
+
+  const select = screen.getByLabelText("target") as HTMLSelectElement;
+  const button = screen.getByRole("button", { name: "binding add" }) as HTMLButtonElement;
+  expect(select.value).toBe("");
+  expect(button.disabled).toBe(true);
+  fireEvent.submit(screen.getByRole("form", { name: "Add binding" }));
+  expect(add).not.toHaveBeenCalled();
+
+  fireEvent.change(select, { target: { value: remaining.id } });
+  fireEvent.click(button);
+  await waitFor(() => expect(props.onMutation).toHaveBeenCalledTimes(1));
+  expect(add).toHaveBeenCalledTimes(1);
+  expect(add).toHaveBeenCalledWith(expect.objectContaining({ target: remaining.id, matcher_value: "/workspace" }));
+});

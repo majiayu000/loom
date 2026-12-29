@@ -22,7 +22,8 @@ export function BindingAddForm({ targets, onCancel, onSuccess }: BindingAddFormP
   const [profile, setProfile] = useState("home");
   const [matcherKind, setMatcherKind] = useState<MatcherKind>("path_prefix");
   const [matcherValue, setMatcherValue] = useState("");
-  const [targetId, setTargetId] = useState(targets[0]?.id ?? "");
+  const [selectedTargetId, setTargetId] = useState(targets[0]?.id ?? "");
+  const targetId = targets.some((target) => target.id === selectedTargetId) ? selectedTargetId : "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,7 +82,7 @@ export function BindingAddForm({ targets, onCancel, onSuccess }: BindingAddFormP
         />
         <label className="hint" htmlFor="binding-add-target">target</label>
         <select id="binding-add-target" value={targetId} onChange={(e) => setTargetId(e.target.value)} style={inputStyle}>
-          {targets.length === 0 && <option value="">(no targets — add one first)</option>}
+          {!targetId && <option value="">{targets.length ? "(select a target)" : "(no targets — add one first)"}</option>}
           {targets.map((t) => (
             <option key={t.id} value={t.id}>
               {t.id} · {t.agent}/{t.profile}
@@ -97,7 +98,7 @@ export function BindingAddForm({ targets, onCancel, onSuccess }: BindingAddFormP
         <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
-        <button type="submit" className="btn primary" disabled={busy || targets.length === 0}>
+        <button type="submit" className="btn primary" disabled={busy || !targetId}>
           {busy ? "adding…" : "binding add"}
         </button>
       </div>

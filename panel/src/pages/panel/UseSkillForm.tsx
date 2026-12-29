@@ -23,9 +23,13 @@ export function UseSkillForm({
   const [profile, setProfile] = useState("default");
   const [method, setMethod] = useState<ProjectionMethod>("symlink");
   const [adopt, setAdopt] = useState(false);
-  const [planSummary, setPlanSummary] = useState("");
+  const [plan, setPlan] = useState<{ key: string; count: number; adoption: string[] } | null>(null);
   const useSkill = useMutation();
   const workspacePath = workspace.trim();
+  // Adoption changes permission, not which existing directories the preview found.
+  const key = JSON.stringify([skillName, agents, workspacePath, profile.trim() || "default", method]);
+  const currentPlan = plan?.key === key ? plan : null;
+  const needsAdoption = Boolean(currentPlan?.adoption.length) && !adopt;
   const disabled = readOnly || useSkill.busy || agents.length === 0 || workspacePath.length === 0;
 
   const toggleAgent = (agent: string) => {
@@ -35,7 +39,7 @@ export function UseSkillForm({
   };
 
   const runUse = (apply: boolean) => {
-    if (workspacePath.length === 0) {
+    if (disabled || (apply && needsAdoption)) {
       return;
     }
     useSkill.run(
@@ -51,14 +55,19 @@ export function UseSkillForm({
           apply,
         }),
       (result) => {
-        const data = (result as { data?: { steps?: unknown[] } }).data;
         if (apply) {
-          setPlanSummary("");
+          setPlan(null);
           onMutation();
           return;
         }
-        const count = Array.isArray(data?.steps) ? data.steps.length : 0;
-        setPlanSummary(`${count} agent${count === 1 ? "" : "s"} planned`);
+        const steps = (result as { data?: { steps?: unknown[] } }).data?.steps;
+        if (!Array.isArray(steps)) throw new Error("Use plan did not return steps.");
+        const adoption: string[] = [];
+        for (const entry of steps) {
+          const step = entry as { agent?: string; target_path?: string; requires_adopt?: boolean } | null;
+          if (step?.requires_adopt === true) adoption.push(`${step.agent ?? "agent"}: ${step.target_path ?? "(path unavailable)"}`);
+        }
+        setPlan({ key, count: steps.length, adoption });
       },
     );
   };
@@ -108,7 +117,7 @@ export function UseSkillForm({
           <button className="btn ghost" type="button" onClick={() => runUse(false)} disabled={disabled}>
             Plan
           </button>
-          <button className="btn primary" type="button" onClick={() => runUse(true)} disabled={disabled}>
+          <button className="btn primary" type="button" onClick={() => runUse(true)} disabled={disabled || needsAdoption}>
             {useSkill.busy ? "running..." : "Apply"}
           </button>
         </div>
@@ -122,7 +131,12 @@ export function UseSkillForm({
           Adopt the existing agent skills directory as a managed Loom target
         </label>
       </div>
-      {planSummary && <div className="mono dim" style={{ fontSize: 11, marginTop: 8 }}>{planSummary}</div>}
+      {currentPlan && <div className="mono dim" style={{ fontSize: 11, marginTop: 8 }}>
+        {currentPlan.count} agent{currentPlan.count === 1 ? "" : "s"} planned
+      </div>}
+      {currentPlan && currentPlan.adoption.length > 0 && <p role="status">
+        Adoption required for {currentPlan.adoption.join("; ")}. {adopt ? "Adoption selected." : "Select Adopt before applying."}
+      </p>}
       <MutationBanner state={useSkill} spacing="top" />
     </div>
   );

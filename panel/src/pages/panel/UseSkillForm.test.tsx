@@ -54,4 +54,34 @@ describe("UseSkillForm", () => {
       );
     });
   });
+
+  it("shows adoption blockers only for the previewed inputs and requires explicit consent", async () => {
+    const use = vi.spyOn(api, "skillUse").mockResolvedValue({
+      ok: true, cmd: "skill.use", request_id: "preview",
+      data: { steps: [
+        { agent: "claude", target_path: "/first/claude", requires_adopt: false },
+        { agent: "codex", target_path: "/first/codex", requires_adopt: true },
+      ] },
+    });
+    render(<UseSkillForm skillName="demo" targets={[]} readOnly={false} onMutation={() => {}} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /^codex$/i }));
+    const workspace = screen.getByPlaceholderText("workspace path");
+    fireEvent.change(workspace, { target: { value: "/first" } });
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    const warning = await screen.findByText(/Adoption required for codex: \/first\/codex/);
+    expect(warning).not.toHaveTextContent("/first/claude");
+    const apply = screen.getByRole("button", { name: "Apply" });
+    expect(apply).toBeDisabled();
+    fireEvent.click(apply);
+    expect(use).toHaveBeenCalledTimes(1);
+    const consent = screen.getByRole("checkbox", { name: /Adopt the existing/ });
+    fireEvent.click(consent);
+    expect(apply).toBeEnabled();
+    fireEvent.click(consent);
+    expect(apply).toBeDisabled();
+    fireEvent.change(workspace, { target: { value: "/second" } });
+    expect(screen.queryByText(/Adoption required/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/agents planned/)).not.toBeInTheDocument();
+    expect(apply).toBeEnabled();
+  });
 });

@@ -278,7 +278,7 @@ export function ProjectionGraph({
       style={{ width: "100%", height: "100%", display: "block" }}
     >
       <defs>
-        <linearGradient id="warp-grad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="warp-grad" gradientUnits="userSpaceOnUse" x1="0" y1={layout.skills[0]?.y} x2="0" y2={layout.skills[0]?.y2}>
           <stop offset="0%" stopColor="var(--thread-warp)" stopOpacity="0.1" />
           <stop offset="50%" stopColor="var(--thread-warp)" stopOpacity="0.55" />
           <stop offset="100%" stopColor="var(--thread-warp)" stopOpacity="0.1" />

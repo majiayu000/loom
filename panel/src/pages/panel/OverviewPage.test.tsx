@@ -228,3 +228,20 @@ describe("OverviewPage observed import", () => {
     expect(controlCard("Projection health")).toHaveAttribute("data-tone", "err");
   });
 });
+
+it("paints vertical projection threads in the graph coordinate system", () => {
+  const { container } = renderOverview({
+    skills: [{
+      id: "writer", name: "Writer", tag: "", sourceStatus: "present", releaseTags: [],
+      snapshotTags: [], latestRev: "", ruleCount: 1, bindingCount: 1, projectionCount: 1,
+      changed: "now", targets: ["target-observed"],
+    }],
+    projections: [{ skillId: "writer", targetId: "target-observed", method: "copy" }],
+  });
+  const line = container.querySelector('line[stroke="url(#warp-grad)"]');
+  const gradient = container.querySelector("#warp-grad");
+  expect(line).not.toBeNull();
+  expect(gradient).toHaveAttribute("gradientUnits", "userSpaceOnUse");
+  expect(gradient?.getAttribute("y1")).toBe(line?.getAttribute("y1"));
+  expect(gradient?.getAttribute("y2")).toBe(line?.getAttribute("y2"));
+});

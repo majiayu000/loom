@@ -148,9 +148,10 @@ and restart guidance.
 ```bash
 loom skill eval offline fixflow --agent codex
 loom skill eval run fixflow --agent codex --baseline no-skill --runner mock
-loom skill eval compare fixflow --from v1.0.0 --to working-tree --agent codex --runner mock
+loom skill eval compare fixflow --from release/fixflow/v1.0.0 --to working-tree --agent codex --runner mock
 ```
 
+The compare example assumes `fixflow` has already been released as `v1.0.0`.
 The mock runner is the safe default. Real agent runners are explicit opt-in and
 may require additional environment authorization.
 
@@ -161,15 +162,23 @@ Use release anchors before risky work and semantic releases for stable versions:
 ```bash
 loom skill release fixflow --anchor
 loom skill release fixflow v1.0.0 --preflight --baseline main
-loom skill diff fixflow v1.0.0 working-tree
+loom skill diff fixflow release/fixflow/v1.0.0 HEAD
 ```
+
+`skill diff` takes two Git revisions; `HEAD` compares the latest committed skill
+content, excluding uncommitted edits.
 
 Rollbacks are source-history operations. Dry-run first when automation is
 deciding whether to apply:
 
 ```bash
-loom skill rollback fixflow --to v1.0.0 --dry-run
-loom skill rollback fixflow --to v1.0.0
+loom skill rollback fixflow --to release/fixflow/v1.0.0 --dry-run
+```
+
+Only after reviewing the preview and deciding to restore that version, run:
+
+```bash
+loom skill rollback fixflow --to release/fixflow/v1.0.0
 ```
 
 After rollback, re-run lint, visibility, and any eval gate that protected the

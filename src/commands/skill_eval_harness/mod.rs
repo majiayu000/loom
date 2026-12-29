@@ -201,7 +201,7 @@ impl App {
             &self.ctx,
             &args.skill,
             Some(&args.agent),
-            failed == 0,
+            failed == 0 && !cleanup.failed(),
             None,
             None,
             None,

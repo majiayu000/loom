@@ -259,6 +259,34 @@ fn skill_eval_run_mock_baseline_persists_report_and_redacts_prompts() {
 }
 
 #[test]
+fn skill_eval_trigger_cleanup_failure_records_failed_event() {
+    let root = TestDir::new("skill-eval-trigger-cleanup-event");
+    write_skill(root.path(), "demo", "# Demo\n");
+    write_file(
+        &root.path().join("skills/demo/evals/triggers.jsonl"),
+        r#"{"prompt":"use demo","expected_trigger":true,"observed_trigger":true}"#,
+    );
+    let (enable, _) = run_loom(root.path(), &["telemetry", "enable", "--local-only"]);
+    assert!(enable.status.success());
+    let (output, envelope) = run_loom_with_env(
+        root.path(),
+        &[("LOOM_EVAL_MOCK_CLEANUP_FAIL", "1")],
+        &["skill", "eval", "trigger", "demo", "--agent", "codex", "--runner", "mock"],
+    );
+    assert!(!output.status.success());
+    assert_eq!(envelope["error"]["code"], json!("EVAL_FAILED"));
+    let report = &envelope["error"]["details"]["report"];
+    assert_eq!(report["summary"]["passed"], json!(1));
+    assert_eq!(report["summary"]["failed"], json!(0));
+    assert_eq!(report["cleanup"]["status"], json!("failed"));
+    let log = fs::read_to_string(root.path().join("state/telemetry/events.jsonl")).unwrap();
+    let events: Vec<Value> = log.lines().map(|line| serde_json::from_str(line).unwrap())
+        .filter(|event: &Value| event["event_type"] == "skill.eval").collect();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0]["metrics"]["success"], json!(false));
+}
+
+#[test]
 fn skill_eval_trigger_reports_precision_recall() {
     let root = TestDir::new("skill-eval-trigger");
     write_skill(root.path(), "demo", "# Demo\n");

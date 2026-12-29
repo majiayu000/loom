@@ -131,15 +131,25 @@ done < "$allowlist_file"
 if [[ ! -d "$repo_root/src" ]]; then
   error "source directory is missing: $repo_root/src"
 else
+  if ! links="$(find "$repo_root/src" -type l -print | LC_ALL=C sort)"; then
+    error "could not enumerate source symlinks"
+    exit 1
+  fi
   while IFS= read -r link; do
+    [[ -n "$link" ]] || continue
     relative_path="${link#"$repo_root/"}"
     is_test_or_generated "$relative_path" && continue
     if [[ "$relative_path" == *.rs || -d "$link" ]]; then
       error "$relative_path symlink-source-path-unsupported"
     fi
-  done < <(find "$repo_root/src" -type l -print | LC_ALL=C sort)
+  done <<< "$links"
 
+  if ! files="$(find "$repo_root/src" -type f -name '*.rs' -print | LC_ALL=C sort)"; then
+    error "could not enumerate production Rust files"
+    exit 1
+  fi
   while IFS= read -r file; do
+    [[ -n "$file" ]] || continue
     relative_path="${file#"$repo_root/"}"
     is_test_or_generated "$relative_path" && continue
 
@@ -165,7 +175,7 @@ else
       echo "WARNING $relative_path $lines $hard_limit"
       warnings=$((warnings + 1))
     fi
-  done < <(find "$repo_root/src" -type f -name '*.rs' -print | LC_ALL=C sort)
+  done <<< "$files"
 fi
 
 for ((i = 0; i < ${#allow_paths[@]}; i++)); do

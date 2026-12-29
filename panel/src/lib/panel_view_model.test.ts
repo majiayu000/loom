@@ -155,6 +155,29 @@ describe("panel view-model selectors", () => {
     });
   });
 
+  it.each([
+    [0, "pending push", "Local registry history is waiting to be pushed to the Git remote."],
+    [2, "2 queued writes", "2 queued writes waiting in the operation backlog."],
+  ] as const)("distinguishes pending Git pushes from %i replayable writes", (queuedWriteCount, label, title) => {
+    const vm = selectPanelViewModel(
+      liveData({
+        convergence: {
+          registry_transport: { state: "PENDING_PUSH", evidence: {}, stale: false, errors: [] },
+          projections: { state: "converged", items: [], stale: false, errors: [] },
+          visibility: { state: "visible", stale: false, errors: [] },
+          complete: true,
+          incomplete_axes: [],
+        },
+        queuedWriteCount,
+      }),
+      { page: "overview", readOnly: false },
+    );
+
+    expect(vm.shell.status).toMatchObject({ label, title, tone: "warn" });
+    expect(vm.actions.replayQueued.enabled).toBe(queuedWriteCount > 0);
+    expect(vm.actions.syncPush.enabled).toBe(queuedWriteCount === 0);
+  });
+
   it("surfaces incomplete convergence instead of reporting a clean registry", () => {
     const vm = selectPanelViewModel(
       liveData({

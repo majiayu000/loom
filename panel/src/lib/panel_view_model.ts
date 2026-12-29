@@ -311,9 +311,12 @@ function statusForLiveData(live: PanelLiveData): ShellStatusViewModel {
       tone: "ok",
     };
   }
-  if (state === "PENDING_PUSH" || live.queuedWriteCount > 0) {
+  if (state === "PENDING_PUSH" && live.queuedWriteCount === 0) {
+    return { label: "pending push", title: "Local registry history is waiting to be pushed to the Git remote.", tone: "warn" };
+  }
+  if (live.queuedWriteCount > 0) {
     return {
-      label: live.queuedWriteCount > 0 ? formatQueuedWrites(live.queuedWriteCount) : state.toLowerCase().replace("_", " "),
+      label: formatQueuedWrites(live.queuedWriteCount),
       title: `${formatQueuedWrites(live.queuedWriteCount)} waiting in the operation backlog.`,
       tone: "warn",
     };

@@ -116,6 +116,32 @@ describe("ProjectionsPage orphan cleanup", () => {
 });
 
 describe("ProjectionsPage filters", () => {
+  it("preserves specific health diagnoses when drift was observed", () => {
+    const statuses = ["missing", "conflict", "orphaned", "drifted", "healthy"] as const;
+    render(
+      <ProjectionsPage
+        projections={statuses.map((health) => projection({ instance_id: "inst-" + health, health, observed_drift: true }))}
+        targets={[target]}
+        bindings={[binding]}
+        readOnly={true}
+        onMutation={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "drifted" }));
+    for (const health of statuses) {
+      const expected = health === "healthy" ? "drifted" : health;
+      const row = projectionRow("inst-" + health);
+      expect(row.querySelector('[data-label="Health"]')).toHaveTextContent(expected);
+      fireEvent.click(row);
+      expect(screen.getByRole("heading", { name: "skill.writer" }).parentElement?.querySelector(".chip"))
+        .toHaveTextContent(expected);
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "healthy" }));
+    expect(screen.getByText("No projections in this filter")).toBeInTheDocument();
+  });
+
   it("exposes filter state and a keyboard-operable projection selector", () => {
     render(
       <ProjectionsPage projections={[projection()]} targets={[target]} bindings={[binding]} readOnly={false} onMutation={() => {}} />,

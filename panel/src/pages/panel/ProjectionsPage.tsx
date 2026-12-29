@@ -38,6 +38,10 @@ function methodForProject(method: string): "symlink" | "copy" | "materialize" {
   return "symlink";
 }
 
+function displayedHealth(projection: RegistryProjection): RegistryProjection["health"] {
+  return projection.health === "healthy" && projection.observed_drift ? "drifted" : projection.health;
+}
+
 function healthClass(projection: RegistryProjection): string {
   if (projection.health === "healthy" && !projection.observed_drift) return "ok";
   if (projection.health === "orphaned") return "warn";
@@ -55,7 +59,7 @@ export function ProjectionsPage({ projections, targets, bindings, readOnly, onMu
     return projections.filter((projection) => {
       if (filter === "all") return true;
       if (filter === "drifted") return projection.observed_drift || projection.health === "drifted";
-      return projection.health === filter;
+      return displayedHealth(projection) === filter;
     });
   }, [filter, projections]);
   const orphanProjections = useMemo(
@@ -257,7 +261,7 @@ export function ProjectionsPage({ projections, targets, bindings, readOnly, onMu
                       <td data-label="Method">{projection.method}</td>
                       <td data-label="Health">
                         <span className={`badge ${healthClass(projection)}`}>
-                          {projection.observed_drift ? "drifted" : projection.health}
+                          {displayedHealth(projection)}
                         </span>
                       </td>
                       <td className="mono dim" data-label="Rev">
@@ -321,7 +325,7 @@ function ProjectionDetail({
     <div className="card">
       <div className="card-head">
         <h3>{projection.skill_id}</h3>
-        <span className={`chip ${healthClass(projection)}`}>{projection.health}</span>
+        <span className={`chip ${healthClass(projection)}`}>{displayedHealth(projection)}</span>
       </div>
       <div className="card-body">
         <div style={{ display: "grid", gap: 10, marginBottom: 14, fontSize: 12 }}>

@@ -37,11 +37,11 @@ const source = {
   requested_ref: "recommended",
 };
 const run = async (fn: () => Promise<void>) => fn();
-function app(team = "team-a") {
+function app(team = "team-a", origin = "https://cloud.example.test/") {
   return (
     <Updates
       team={team}
-      origin="https://cloud.example.test/"
+      origin={origin}
       skills={skills}
       run={run}
       open={() => {}}
@@ -49,6 +49,26 @@ function app(team = "team-a") {
   );
 }
 describe("installed team version comparison", () => {
+  it.each([
+    ["https://CLOUD.Example.Test/", true],
+    ["https://cloud.example.test:443/", true],
+    ["https://cloud.example.test:444/", false],
+    ["https://cloud.example.test/subpath", false],
+    ["https://cloud.example.test/?", false],
+    ["invalid origin", false],
+  ] as const)("compares the configured service origin %s", async (origin, matches) => {
+    vi.mocked(client.native).mockImplementation(async (name) =>
+      name === "local_skills"
+        ? { ok: true, data: { skills: [{ skill_id: "review" }] } }
+        : { ok: true, data: { provenance: { team: source } } },
+    );
+    render(app("team-a", origin));
+    fireEvent.click(screen.getByText("检查本机版本"));
+    const expected = matches
+      ? "可更新：团队推荐版本已变化。"
+      : "同名技能来自其他来源，未算作此团队技能的安装。";
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
   it("does not inspect discovered skills that have not been imported", async () => {
     vi.mocked(client.native).mockImplementation(async (name, args) => {
       if (name === "local_skills") return {

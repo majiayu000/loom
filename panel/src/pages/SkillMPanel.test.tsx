@@ -179,6 +179,19 @@ describe("SkillMPanel", () => {
     expect(screen.getByTitle("2026-03-14: 0 ops")).toBeTruthy();
   });
 
+  it("opens the clicked overview skill instead of the first inventory entry", async () => {
+    const skills = ["alpha", "zebra"].map((name) => ({
+      id: name, name, tag: "workflow", sourceStatus: "present", releaseTags: [], snapshotTags: [],
+      latestRev: "rev", ruleCount: 0, bindingCount: 0, projectionCount: 0, changed: "now", targets: [],
+    }));
+    panelData.current = { ...panelData.liveOps, skills, ops: [] };
+    render(<SkillMPanel />);
+    await userEvent.click(screen.getByRole("button", { name: /zebra/ }));
+    expect(new URL(window.location.href).searchParams.get("view")).toBe("skills");
+    expect(screen.getByLabelText("zebra detail")).toBeTruthy();
+    expect(screen.queryByLabelText("alpha detail")).toBeNull();
+  });
+
   it("links live audit objects to their production-shell detail and marks deleted objects unavailable", async () => {
     panelData.current = {
       ...panelData.liveOps,

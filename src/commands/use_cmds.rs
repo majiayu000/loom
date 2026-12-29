@@ -266,7 +266,7 @@ fn absolute_path(path: &Path) -> PathBuf {
     }
 }
 
-fn use_scope_as_str(scope: UseScope) -> &'static str {
+pub(super) fn use_scope_as_str(scope: UseScope) -> &'static str {
     match scope {
         UseScope::User => "user",
         UseScope::Project => "project",

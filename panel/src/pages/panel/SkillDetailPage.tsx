@@ -48,7 +48,13 @@ export function SkillDetailPage({ skillName }: SkillDetailPageProps) {
 
 export function SkillInspectSections({ inspect }: { inspect: SkillInspectPayload }) {
   const runtimeEntries = Object.entries(inspect.runtime);
-  const evalEvidence = hasEvalEvidence(inspect);
+  const quality: SkillInspectPayload["quality"] & {
+    status?: string;
+    last_eval_status?: string | null;
+    evidence_error?: string | null;
+  } = inspect.quality;
+  const evalEvidence = [quality.last_eval, quality.trigger_precision, quality.trigger_recall, quality.baseline_delta]
+    .some((value) => value != null && value !== "");
   const safetyEvidence = hasSafetyEvidence(inspect);
   const specFindings = inspect.spec.findings ?? [];
 
@@ -90,16 +96,20 @@ export function SkillInspectSections({ inspect }: { inspect: SkillInspectPayload
       </InspectSection>
 
       <InspectSection title="Quality and eval">
-        {evalEvidence ? (
-          <div className="kv" style={{ margin: 0 }}>
-            <KeyValue label="Last eval" value={inspect.quality.last_eval ?? "not recorded"} />
-            <KeyValue label="Precision" value={formatMetric(inspect.quality.trigger_precision)} />
-            <KeyValue label="Recall" value={formatMetric(inspect.quality.trigger_recall)} />
-            <KeyValue label="Baseline delta" value={formatMetric(inspect.quality.baseline_delta)} />
-          </div>
-        ) : (
-          <div style={emptyStyle}>No eval evidence recorded.</div>
-        )}
+        <div className="kv" style={{ margin: 0 }}>
+          {quality.status && <KeyValue label="Eval status" value={quality.status} />}
+          {quality.last_eval_status && quality.last_eval_status !== quality.status && (
+            <KeyValue label="Last report result" value={quality.last_eval_status} />
+          )}
+          {quality.evidence_error && <KeyValue label="Evidence note" value={quality.evidence_error} />}
+          {evalEvidence && <>
+            <KeyValue label="Last eval" value={quality.last_eval ?? "not recorded"} />
+            <KeyValue label="Precision" value={formatMetric(quality.trigger_precision)} />
+            <KeyValue label="Recall" value={formatMetric(quality.trigger_recall)} />
+            <KeyValue label="Baseline delta" value={formatMetric(quality.baseline_delta)} />
+          </>}
+        </div>
+        {!evalEvidence && !quality.evidence_error && <div style={emptyStyle}>No eval evidence recorded.</div>}
       </InspectSection>
 
       <InspectSection title="Safety and trust">
@@ -238,10 +248,6 @@ function statusTone(status: string): Tone {
 
 function matchesStatus(value: string | undefined, options: string[]): boolean {
   return Boolean(value && options.includes(value.toLowerCase()));
-}
-
-function hasEvalEvidence(inspect: SkillInspectPayload): boolean {
-  return Object.values(inspect.quality).some((value) => value !== null && value !== undefined && value !== "");
 }
 
 function hasSafetyEvidence(inspect: SkillInspectPayload): boolean {

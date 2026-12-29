@@ -100,6 +100,38 @@ function inspectFixture(): SkillInspectPayload {
 }
 
 describe("SkillInspectSections", () => {
+  it.each(["passed", "failed", "stale"])("shows the engine's %s eval verdict alongside numeric evidence", (status) => {
+    const inspect = inspectFixture();
+    const quality = { ...inspect.quality, status, last_eval_status: status === "stale" ? "passed" : status,
+      trigger_precision: 0, evidence_error: status === "stale" ? "skill source has working tree drift" : null };
+    render(<SkillInspectSections inspect={{ ...inspect, quality }} />);
+    expect(screen.getByText(status)).toBeInTheDocument();
+    expect(screen.getByText("0.000")).toBeInTheDocument();
+    if (status === "stale") {
+      expect(screen.getByText("Last report result")).toBeInTheDocument();
+      expect(screen.getByText("passed")).toBeInTheDocument();
+      expect(screen.getByText("skill source has working tree drift")).toBeInTheDocument();
+    }
+  });
+
+  it("does not count missing-metric metadata as an executed evaluation", () => {
+    const inspect = inspectFixture();
+    const quality = { ...inspect.quality, status: "not_run", missing_metrics: ["trigger_precision", "trigger_recall"] };
+    render(<SkillInspectSections inspect={{ ...inspect, quality }} />);
+    expect(screen.getByText("not_run")).toBeInTheDocument();
+    expect(screen.getByText("No eval evidence recorded.")).toBeInTheDocument();
+    expect(screen.queryByText("Precision")).not.toBeInTheDocument();
+  });
+
+  it.each(["unavailable", "malformed"])("distinguishes %s evidence from an absent report", (status) => {
+    const inspect = inspectFixture();
+    const quality = { ...inspect.quality, status, evidence_error: "could not read the report" };
+    render(<SkillInspectSections inspect={{ ...inspect, quality }} />);
+    expect(screen.getByText(status)).toBeInTheDocument();
+    expect(screen.getByText("could not read the report")).toBeInTheDocument();
+    expect(screen.queryByText("No eval evidence recorded.")).not.toBeInTheDocument();
+  });
+
   it("renders inspect sections, runtime attention states, and command next actions", () => {
     render(<SkillInspectSections inspect={inspectFixture()} />);
 

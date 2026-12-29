@@ -67,8 +67,8 @@ fn resolve_rev(root: &std::path::Path, rev: &str) -> Option<String> {
 /// Returns the b-side so rename diffs report the new filename.
 fn parse_diff_git_path(line: &str) -> Option<String> {
     let rest = line.strip_prefix("diff --git ")?;
-    if rest.starts_with('"') {
-        // Quoted form: skip the a-side quoted string, then decode the b-side.
+    let after_a = if rest.starts_with('"') {
+        // Skip the quoted a-side. Git quotes each path independently.
         let bytes = rest.as_bytes();
         let mut i = 1; // skip opening quote of a-side
         while i < bytes.len() {
@@ -86,8 +86,12 @@ fn parse_diff_git_path(line: &str) -> Option<String> {
                 i += 1;
             }
         }
-        // After a-side, expect ` "b/..."`.
-        let after_a = &rest[i..];
+        Some(&rest[i..])
+    } else {
+        // A literal quote cannot occur in an unquoted a-side.
+        rest.find(" \"b/").map(|i| &rest[i..])
+    };
+    if let Some(after_a) = after_a {
         if after_a.starts_with(" \"") {
             let b_bytes = after_a.as_bytes();
             let mut j = 2; // skip ` "`

@@ -291,6 +291,18 @@ fn parse_diff_git_path_returns_b_side_for_rename() {
 }
 
 #[test]
+fn parse_unified_diff_retains_independently_quoted_rename_destination() {
+    let diff = r#"diff --git a/skills/foo/old.md "b/skills/foo/\346\226\260.md"
+similarity index 100%
+rename from skills/foo/old.md
+rename to "skills/foo/\346\226\260.md"
+"#;
+    let files = parse_unified_diff(diff);
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0]["path"], json!("skills/foo/新.md"));
+}
+
+#[test]
 fn parse_diff_git_path_decodes_octal_in_quoted_path() {
     let line = r#"diff --git "a/skills/foo/\346\226\207" "b/skills/foo/\346\226\207""#;
     assert_eq!(parse_diff_git_path(line), Some("skills/foo/文".to_string()));

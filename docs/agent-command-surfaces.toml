@@ -521,7 +521,7 @@ classification = "executable"
 [[example]]
 id = "single_skill.evaluate_and_release"
 surface = "single_skill_lifecycle"
-line_range = [144, 173]
+line_range = [144, 182]
 classification = "executable"
 [[example]]
 id = "registry_skill.compatibility"

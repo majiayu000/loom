@@ -33,12 +33,12 @@ export function TeamForms({
             creation.current = { name, key: crypto.randomUUID() };
           const key = creation.current.key;
           void run(async () => {
-            await request("/v1/teams", {
+            const { team } = await request<{ team: { id: string } }>("/v1/teams", {
               method: "POST",
               body: { name },
               idempotencyKey: key,
             });
-            await done();
+            await done(team.id);
             if (creation.current?.key === key) creation.current = null;
           });
         }}

@@ -4,7 +4,7 @@ use anyhow::{Result, anyhow};
 
 use crate::state::AppContext;
 
-use super::{run_git, run_git_allow_failure};
+use super::{diff_reports_changes, run_git, run_git_allow_failure, runner::checked_stdout};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DiffShortStat {
@@ -15,19 +15,7 @@ pub struct DiffShortStat {
 
 pub fn diff_has_changes_from_ref(ctx: &AppContext, reference: &str, path: &Path) -> Result<bool> {
     let path_str = path.to_string_lossy();
-    let output = run_git_allow_failure(ctx, &["diff", "--quiet", reference, "--", &path_str])?;
-    if output.status.success() {
-        return Ok(false);
-    }
-    if output.status.code() == Some(1) {
-        return Ok(true);
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    Err(anyhow!(
-        "git {:?} failed: {}",
-        ["diff", "--quiet", reference, "--", &path_str],
-        stderr
-    ))
+    diff_reports_changes(ctx, &["diff", "--quiet", reference, "--", &path_str])
 }
 
 pub fn diff_shortstat_from_ref(
@@ -48,17 +36,8 @@ pub fn diff_changed_paths_from_ref(
 ) -> Result<(Vec<String>, bool)> {
     let path_str = path.to_string_lossy();
     let args = ["diff", "--name-only", "-z", reference, "--", &path_str];
-    let output = run_git_allow_failure(ctx, &args)?;
-    if !output.status.success() {
-        return Err(anyhow!(
-            "git {:?} failed: {}",
-            args,
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-
-    let mut paths = output
-        .stdout
+    let stdout = checked_stdout(run_git_allow_failure(ctx, &args)?, &args)?;
+    let mut paths = stdout
         .split(|byte| *byte == 0)
         .filter(|path| !path.is_empty());
     let selected = paths

@@ -25,7 +25,7 @@ interface SkillTelemetryRow {
   skill: string;
   aggregate: TelemetryAggregate;
   costUnits: number;
-  riskEvents: number;
+  riskFindings: number;
   staleDays: number | null;
 }
 
@@ -70,8 +70,8 @@ export function TelemetryPage({ apiReachable, mode, refreshKey }: TelemetryPageP
     .sort((a, b) => (b.staleDays ?? 0) - (a.staleDays ?? 0))
     .slice(0, 5);
   const riskRows = rows
-    .filter((row) => row.riskEvents > 0)
-    .sort((a, b) => b.riskEvents - a.riskEvents)
+    .filter((row) => row.riskFindings > 0)
+    .sort((a, b) => b.riskFindings - a.riskFindings)
     .slice(0, 5);
   const costRows = rows
     .filter((row) => row.costUnits > 0)
@@ -205,7 +205,7 @@ export function TelemetryPage({ apiReachable, mode, refreshKey }: TelemetryPageP
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
-                  <AttentionCard title="High-risk active skills" rows={riskRows} empty="No risk telemetry in this report." metric={(row) => `${row.riskEvents} risk signals`} />
+                  <AttentionCard title="High-risk active skills" rows={riskRows} empty={report!.summary.risk.status === "available" ? "No risk findings in this report." : "No risk telemetry in this report."} metric={(row) => `${row.riskFindings} risk signals`} />
                   <AttentionCard title="Stale evals" rows={staleRows} empty="No successful eval age telemetry." metric={(row) => formatDays(row.staleDays)} />
                   <AttentionCard title="High overhead" rows={costRows} empty="No cost telemetry in this report." metric={(row) => `${formatNumber(row.costUnits)} units`} />
                 </div>
@@ -224,7 +224,7 @@ function skillRows(report: TelemetryReportPayload): SkillTelemetryRow[] {
       skill,
       aggregate,
       costUnits: aggregate.cost.tokens_in + aggregate.cost.tokens_out + aggregate.cost.commands,
-      riskEvents: aggregate.risk.safety_events + aggregate.risk.safety_findings + aggregate.risk.dependency_findings,
+      riskFindings: aggregate.risk.safety_findings + aggregate.risk.dependency_findings,
       staleDays: aggregate.drift.stale_eval_days,
     }))
     .sort((a, b) => b.aggregate.events - a.aggregate.events || a.skill.localeCompare(b.skill));
@@ -267,7 +267,7 @@ function SkillTelemetryTableRow({ row }: { row: SkillTelemetryRow }) {
       </td>
       <td data-label="Risk">
         <MetricStatus status={row.aggregate.risk.status}>
-          {formatNumber(row.riskEvents)} signals
+          {formatNumber(row.riskFindings)} signals
         </MetricStatus>
       </td>
       <td data-label="Drift">

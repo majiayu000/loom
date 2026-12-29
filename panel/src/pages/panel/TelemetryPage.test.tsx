@@ -92,12 +92,26 @@ describe("TelemetryPage", () => {
     expect(screen.getAllByText("demo").length).toBeGreaterThan(0);
     expect(screen.getByText("1 evals · 100%")).toBeInTheDocument();
     expect(screen.getByText("10 tokens · 2 commands")).toBeInTheDocument();
-    expect(screen.getAllByText("3 signals").length).toBeGreaterThan(0);
+    expect(screen.getByText("2 signals")).toBeInTheDocument();
+    expect(screen.getByText("2 risk signals")).toBeInTheDocument();
     expect(screen.getAllByText("4d").length).toBeGreaterThan(0);
     expect(screen.getByRole("img", { name: "Usage vs eval delta scatterplot" })).toBeInTheDocument();
     expect(screen.getByText("Usage vs value")).toBeInTheDocument();
     expect(screen.getByText("High-risk active skills")).toBeInTheDocument();
     expect(screen.getByText("High overhead")).toBeInTheDocument();
+  });
+
+  it("keeps completed checks with zero findings out of high-risk skills", async () => {
+    const risk = { safety_events: 10, safety_findings: 0, dependency_findings: 0, status: "available" };
+    const clean = aggregate({ events: 10, risk });
+    const data = { ...report(), events_total: 10, matched_events: 10, summary: clean, skills: { clean } };
+    vi.spyOn(api, "telemetryReportWithWarnings").mockResolvedValue({ data, warnings: [] });
+
+    render(<TelemetryPage apiReachable={true} mode="live" refreshKey="clean" />);
+
+    expect(await screen.findByText("No risk findings in this report.")).toBeInTheDocument();
+    expect(screen.getByText("0 signals")).toBeInTheDocument();
+    expect(screen.getByText("10 safety events")).toBeInTheDocument();
   });
 
   it("does not fetch telemetry while the panel API is unreachable", async () => {

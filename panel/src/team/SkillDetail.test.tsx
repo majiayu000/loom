@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { PublishForm } from "./PublishForm";
 import { SkillDetail } from "./SkillDetail";
 import { TeamForms, invitationToken } from "./TeamSettings";
 import * as client from "./client";
@@ -39,6 +40,20 @@ const version = {
   created_at: "2026-09-08",
 };
 describe("cloud detail workflows", () => {
+  it("validates team publish slugs before submission", () => {
+    render(
+      <PublishForm team="t" busy={false} run={run} done={vi.fn()} close={vi.fn()} />,
+    );
+    const slug = screen.getByLabelText<HTMLInputElement>("标识名称");
+    for (const value of ["code-review", "7", "r".repeat(100), "double--dash"]) {
+      fireEvent.change(slug, { target: { value } });
+      expect(slug.checkValidity()).toBe(true);
+    }
+    for (const value of ["Review", "a_b", "-prefix", "a".repeat(101), "含中文", "with space"]) {
+      fireEvent.change(slug, { target: { value } });
+      expect(slug.validity.patternMismatch).toBe(true);
+    }
+  });
   it("reuses the team creation key after an ambiguous failure and renews it for changed input", async () => {
     const failure = vi.fn();
     const retryRun = async (fn: () => Promise<void>) => {

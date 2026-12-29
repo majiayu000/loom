@@ -137,15 +137,15 @@ TARGET_ID="$(
     | jq -r '.data.target.target_id'
 )"
 
-# Bind this project/workspace to that target
-loom workspace binding add \
-  --agent claude --profile home \
-  --matcher-kind path-prefix --matcher-value "$PWD" \
-  --target "$TARGET_ID"
+# Bind this workspace to that target and project using the returned binding.
+BINDING_ID="$(
+  loom --json workspace binding add \
+    --agent claude --profile home \
+    --matcher-kind path-prefix --matcher-value "$PWD" \
+    --target "$TARGET_ID" \
+    | jq -er '.data.binding.binding_id'
+)" && loom skill project my-skill --binding "$BINDING_ID" --method symlink
 
-# Project the skill, then open the control panel
-BINDING_ID="$(loom --json workspace binding list | jq -r '.data.bindings[0].binding_id')"
-loom skill project my-skill --binding "$BINDING_ID" --method symlink
 loom panel        # -> http://localhost:43117
 ```
 

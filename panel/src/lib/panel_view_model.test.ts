@@ -155,6 +155,49 @@ describe("panel view-model selectors", () => {
     });
   });
 
+  it.each([
+    ["SYNCED", "drifted", "unsupported", "warn"],
+    ["SYNCED", "missing", "visible", "warn"],
+    ["SYNCED", "conflict", "not_visible", "err"],
+    ["SYNCED", "converged", "not_visible", "warn"],
+    ["SYNCED", "converged", "restart_required", "warn"],
+    ["LOCAL_ONLY", "missing", "unsupported", "warn"],
+  ] as const)("surfaces known runtime problems for %s / %s / %s", (state, projection, visibility, tone) => {
+    const vm = selectPanelViewModel(
+      liveData({
+        convergence: {
+          registry_transport: { state, errors: [] },
+          projections: { state: projection, items: [] },
+          visibility: { state: visibility },
+          complete: true,
+          incomplete_axes: [],
+        },
+      }),
+      { page: "overview", readOnly: false },
+    );
+    expect(vm.shell.status).toMatchObject({
+      label: "runtime needs attention",
+      tone,
+      title: `Registry transport: ${state}. Projections: ${projection}. Visibility: ${visibility}.`,
+    });
+  });
+
+  it.each(["converged", "not_applicable"] as const)("keeps healthy or inapplicable projections informational: %s", (state) => {
+    const vm = selectPanelViewModel(
+      liveData({
+        convergence: {
+          registry_transport: { state: "SYNCED" },
+          projections: { state, items: [] },
+          visibility: { state: "unsupported" },
+          complete: true,
+          incomplete_axes: [],
+        },
+      }),
+      { page: "overview", readOnly: false },
+    );
+    expect(vm.shell.status).toMatchObject({ label: "registry clean", tone: "ok" });
+  });
+
   it("surfaces incomplete convergence instead of reporting a clean registry", () => {
     const vm = selectPanelViewModel(
       liveData({

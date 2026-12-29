@@ -304,18 +304,32 @@ function statusForLiveData(live: PanelLiveData): ShellStatusViewModel {
       tone: "warn",
     };
   }
-  if (state === "LOCAL_ONLY" && live.queuedWriteCount === 0) {
-    return {
-      label: "local only",
-      title: "Registry facts are local; no actionable operations are waiting.",
-      tone: "ok",
-    };
-  }
   if (state === "PENDING_PUSH" || live.queuedWriteCount > 0) {
     return {
       label: live.queuedWriteCount > 0 ? formatQueuedWrites(live.queuedWriteCount) : state.toLowerCase().replace("_", " "),
       title: `${formatQueuedWrites(live.queuedWriteCount)} waiting in the operation backlog.`,
       tone: "warn",
+    };
+  }
+  if (live.convergence) {
+    const projection = live.convergence.projections.state;
+    const visibility = live.convergence.visibility.state;
+    if (
+      projection === "missing" || projection === "drifted" || projection === "conflict" ||
+      visibility === "not_visible" || visibility === "restart_required"
+    ) {
+      return {
+        label: "runtime needs attention",
+        title: `Registry transport: ${state}. Projections: ${projection}. Visibility: ${visibility}.`,
+        tone: projection === "conflict" ? "err" : "warn",
+      };
+    }
+  }
+  if (state === "LOCAL_ONLY" && live.queuedWriteCount === 0) {
+    return {
+      label: "local only",
+      title: "Registry facts are local; no actionable operations are waiting.",
+      tone: "ok",
     };
   }
   return { label: "registry clean", title: "Registry is in sync with the Git remote.", tone: "ok" };

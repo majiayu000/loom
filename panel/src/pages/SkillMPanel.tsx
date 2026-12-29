@@ -370,7 +370,7 @@ export function SkillMPanel() {
             <div className="view view-first-run"><FirstRunPage registryRoot={live.registryRoot} onReady={live.refetch} /></div>
           ) : (
             <>
-              {view === "overview" && <Overview live={live} counts={counts} go={go} />}
+              {view === "overview" && <Overview live={live} counts={counts} go={go} openSkill={openSkill} />}
               {view === "skills" && <Skills skills={live.skills} targets={live.targets} query={query} setQuery={setQuery} selected={selected} setSelectedSkill={setSelectedSkill} convergenceSupported={live.backendCapabilities?.skill_convergence?.apply === true} onApplied={live.refetch} readOnly={live.mode !== "live"} />}
               {(view === "targets" || view === "bindings" || view === "projections") && <Plane live={live} tab={view} go={go} selectedTarget={selectedTarget} selectedBinding={selectedBinding} targetAddOpen={targetAddOpen} setTargetAddOpen={setTargetAddOpen} bindingAddOpen={bindingAddOpen} setBindingAddOpen={setBindingAddOpen} />}
               {(view === "ops" || view === "history") && <Ops live={live} history={view === "history"} go={go} confirm={setConfirm} openSkill={openSkill} openTarget={openTarget} openBinding={openBinding} />}
@@ -447,7 +447,7 @@ function ActivityRail({ view, counts, onGo, onTerm }: { view: SkillMPage; counts
   );
 }
 
-function Overview({ live, counts, go }: { live: ReturnType<typeof usePanelData>; counts: { failedOps: number; drifted: number; pending: number; attention: number }; go: (page: SkillMPage) => void }) {
+function Overview({ live, counts, go, openSkill }: { live: ReturnType<typeof usePanelData>; counts: { failedOps: number; drifted: number; pending: number; attention: number }; go: (page: SkillMPage) => void; openSkill: (name: string) => void }) {
   const ownership = tally(live.targets.map((target) => target.ownership));
   const methods = tally(live.projections.map((projection) => projection.method));
   const health = tally(live.projections.map((projection) => projection.health));
@@ -499,7 +499,7 @@ function Overview({ live, counts, go }: { live: ReturnType<typeof usePanelData>;
           <div className="ov-topskills">
             {live.skills.length > 0 && maxSkillOps === 0 && <div className="ovts-note">当前没有 skill usage ops；条形只按真实 registry edges 显示。</div>}
             {topSkills.map((item, index) => (
-              <button type="button" className="ovts-row" key={item.skill.name} onClick={() => go("skills")}>
+              <button type="button" className="ovts-row" key={item.skill.name} onClick={() => openSkill(item.skill.name)}>
                 <span className="ovts-rank">{index + 1}</span>
                 <span className="ovts-name">{item.skill.name}</span>
                 <span className="ovts-bar"><i style={{ width: `${skillBarBase > 0 ? (skillBarValue(item) / skillBarBase) * 100 : 0}%`, background: maxSkillOps > 0 ? "var(--grad)" : "color-mix(in oklch,var(--acc3) 60%,var(--bg2))" }} /></span>

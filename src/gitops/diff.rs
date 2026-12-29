@@ -37,19 +37,26 @@ pub fn diff_changed_paths_from_ref(
     let path_str = path.to_string_lossy();
     let args = ["diff", "--name-only", "-z", reference, "--", &path_str];
     let stdout = checked_stdout(run_git_allow_failure(ctx, &args)?, &args)?;
-    let mut paths = stdout
-        .split(|byte| *byte == 0)
-        .filter(|path| !path.is_empty());
-    let selected = paths
-        .by_ref()
-        .take(limit)
-        .map(|path| {
-            std::str::from_utf8(path)
-                .map(str::to_owned)
-                .unwrap_or_else(|_| format!("\"{}\"", path.escape_ascii()))
-        })
-        .collect();
-    Ok((selected, paths.next().is_some()))
+    let mut paths = Vec::new();
+    for path in stdout.split(|byte| *byte == 0) {
+        if path.is_empty() {
+            continue;
+        }
+        if paths.len() == limit {
+            return Ok((paths, true));
+        }
+        let name = match std::str::from_utf8(path) {
+            Ok(path) => path.to_owned(),
+            Err(_) => {
+                let mut name = String::from("\"");
+                name.extend(path.escape_ascii().map(char::from));
+                name.push('"');
+                name
+            }
+        };
+        paths.push(name);
+    }
+    Ok((paths, false))
 }
 
 pub(crate) fn parse_diff_shortstat(raw: &str) -> Result<DiffShortStat> {

@@ -38,6 +38,7 @@ const panelData = vi.hoisted(() => ({
       status: "ok" | "err" | "pending";
       actionable?: boolean;
       time: string;
+      updatedAt?: string;
       reason?: string;
       method?: string;
     }>;
@@ -148,6 +149,36 @@ afterEach(() => {
 });
 
 describe("SkillMPanel", () => {
+  it("labels both sides of local midnight by the actual calendar date", () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-06-15T12:00:00Z"));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-480);
+    panelData.current = { ...panelData.liveOps, ops: [
+      { ...panelData.liveOps.ops[0], id: "before", updatedAt: "2026-06-14T15:59:59Z" },
+      { ...panelData.liveOps.ops[0], id: "after", updatedAt: "2026-06-14T16:00:00Z" },
+    ] };
+    render(<SkillMPanel />);
+    expect(screen.getByTitle("2026-06-14: 1 ops")).toBeTruthy();
+    expect(screen.getByTitle("2026-06-15: 1 ops")).toBeTruthy();
+  });
+
+  it("uses the event's own UTC offset after a daylight-saving change", () => {
+    const transition = Date.parse("2026-03-08T10:00:00Z");
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-03-14T12:00:00Z"));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockImplementation(function (this: Date) {
+      return this.getTime() < transition ? 480 : 420;
+    });
+    panelData.current = { ...panelData.liveOps, ops: [
+      { ...panelData.liveOps.ops[0], id: "sunday", updatedAt: "2026-03-09T06:59:59Z" },
+      { ...panelData.liveOps.ops[0], id: "monday", updatedAt: "2026-03-09T07:30:00Z" },
+      { ...panelData.liveOps.ops[0], id: "next", updatedAt: "2026-03-15T07:00:00Z" },
+    ] };
+    render(<SkillMPanel />);
+    expect(screen.getByTitle("2026-03-08: 1 ops")).toBeTruthy();
+    expect(screen.getByTitle("2026-03-09: 1 ops")).toBeTruthy();
+    expect(screen.queryByTitle("2026-03-15: 1 ops")).toBeNull();
+    expect(screen.getByTitle("2026-03-14: 0 ops")).toBeTruthy();
+  });
+
   it("links live audit objects to their production-shell detail and marks deleted objects unavailable", async () => {
     panelData.current = {
       ...panelData.liveOps,

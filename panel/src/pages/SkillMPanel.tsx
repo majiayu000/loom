@@ -180,18 +180,22 @@ function opTimestamp(op: Op): number | null {
   return Number.isNaN(timestamp) ? null : timestamp;
 }
 
+// A UTC-midnight key for the browser's local calendar date, not an event timestamp.
+function heatmapDay(timestamp: number) {
+  const offset = new Date(timestamp).getTimezoneOffset() * 60_000;
+  return Math.floor((timestamp - offset) / DAY_MS) * DAY_MS;
+}
+
 function heatmapWindow(now = Date.now()) {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const start = new Date(today);
-  start.setDate(today.getDate() - today.getDay() - (HEATMAP_WEEKS - 1) * 7);
-  return { start: start.getTime(), end: start.getTime() + HEATMAP_DAYS * DAY_MS };
+  const today = heatmapDay(now);
+  const start = today - (new Date(today).getUTCDay() + (HEATMAP_WEEKS - 1) * 7) * DAY_MS;
+  return { start, end: start + HEATMAP_DAYS * DAY_MS };
 }
 
 function heatmapLabels(start: number) {
   return Array.from({ length: 6 }, (_, index) => {
     const date = new Date(start + Math.round((index * (HEATMAP_WEEKS - 1)) / 5) * 7 * DAY_MS);
-    return `${date.getMonth() + 1}月`;
+    return `${date.getUTCMonth() + 1}月`;
   });
 }
 
@@ -539,8 +543,9 @@ function Heatmap({ ops }: { ops: Op[] }) {
     const timestamp = opTimestamp(op);
     if (timestamp === null) continue;
     stamped += 1;
-    if (timestamp < start || timestamp >= end) continue;
-    const index = Math.floor((timestamp - start) / DAY_MS);
+    const day = heatmapDay(timestamp);
+    if (day < start || day >= end) continue;
+    const index = (day - start) / DAY_MS;
     const cell = cells[index];
     if (!cell) continue;
     cell.count += 1;

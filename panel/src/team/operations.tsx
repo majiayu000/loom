@@ -125,6 +125,7 @@ export function Activation({
             disabled={busy || installed}
             onClick={() =>
               void act(async () => {
+                setChecks(null);
                 requireSuccess(await native<Envelope>("apply_activate", args));
                 setInstalled(true);
                 setPlan(null);
@@ -143,6 +144,7 @@ export function Activation({
         disabled={busy || !workspace}
         onClick={() =>
           void act(async () => {
+            setChecks(null);
             const deps = requireSuccess(
               await native<Envelope>("deps_skill", args),
             );

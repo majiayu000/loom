@@ -1867,3 +1867,30 @@ fn skill_add_reports_rollback_removal_failure_after_commit_failure() {
         "injected rollback failure should leave evidence of the partial mutation"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn pre_commit_checks_staged_rust_files_with_quoted_paths() {
+    let root = TestDir::new("pre-commit-quoted");
+    let repo = root.path();
+    git_ok_in(repo, &["init", "-q"]);
+    git_ok_in(repo, &["config", "core.quotePath", "true"]);
+    let run_hook = || {
+        Command::new("sh")
+            .current_dir(repo)
+            .args(["-c", r#"cargo() { return 1; }; . "$1""#, "sh"])
+            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/.githooks/pre-commit"))
+            .output()
+            .expect("run pre-commit hook")
+    };
+
+    fs::write(repo.join("说明.md"), "docs\n").unwrap();
+    git_ok_in(repo, &["add", "--", "说明.md"]);
+    assert!(run_hook().status.success());
+
+    fs::write(repo.join("示例.rs"), "fn demo(){}\n").unwrap();
+    git_ok_in(repo, &["add", "--", "示例.rs"]);
+    let result = run_hook();
+    assert_eq!(result.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("cargo fmt check FAILED"));
+}

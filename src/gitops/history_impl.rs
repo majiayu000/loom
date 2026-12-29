@@ -449,7 +449,7 @@ pub(super) fn compact_local_history_branch(
             None,
             composed.segments.len(),
             composed.archives.len(),
-            true,
+            local.snapshot_blob.is_some(),
         ));
     }
 

@@ -52,24 +52,25 @@ export function LifecycleActions({
 }) {
   const [version, setVersion] = useState("");
   const [rollbackRef, setRollbackRef] = useState("");
-  const commit = useMutation();
-  const anchor = useMutation();
-  const release = useMutation();
-  const rollback = useMutation();
+  const mutation = useMutation();
+  const [action, setAction] = useState<"commit" | "anchor" | "release" | "rollback" | null>(null);
 
   const runCommit = () => {
-    commit.run("skill commit", () => api.skillCommit(skillName), onMutation);
+    setAction("commit");
+    mutation.run("skill commit", () => api.skillCommit(skillName), onMutation);
   };
 
   const runAnchor = () => {
-    anchor.run("skill release --anchor", () => api.skillReleaseAnchor(skillName), onMutation);
+    setAction("anchor");
+    mutation.run("skill release --anchor", () => api.skillReleaseAnchor(skillName), onMutation);
   };
 
   const submitRelease = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = version.trim();
     if (!trimmed) return;
-    release.run("skill release", () => api.skillRelease(skillName, { version: trimmed }), () => {
+    setAction("release");
+    mutation.run("skill release", () => api.skillRelease(skillName, { version: trimmed }), () => {
       setVersion("");
       onMutation();
     });
@@ -78,7 +79,8 @@ export function LifecycleActions({
   const submitRollback = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = rollbackRef.trim();
-    rollback.run(
+    setAction("rollback");
+    mutation.run(
       "skill rollback",
       () => api.skillRollback(skillName, trimmed ? { to: trimmed } : {}),
       () => {
@@ -88,18 +90,7 @@ export function LifecycleActions({
     );
   };
 
-  const busy = commit.busy || anchor.busy || release.busy || rollback.busy;
-  const disabled = readOnly || busy;
-  const status =
-    commit.error ??
-    anchor.error ??
-    release.error ??
-    rollback.error ??
-    commit.success ??
-    anchor.success ??
-    release.success ??
-    rollback.success;
-  const hasError = Boolean(commit.error ?? anchor.error ?? release.error ?? rollback.error);
+  const disabled = readOnly || mutation.busy;
 
   return (
     <div className="card" style={{ padding: 12, margin: "14px 0" }}>
@@ -111,7 +102,7 @@ export function LifecycleActions({
           title={readOnly ? "registry offline" : undefined}
           style={fullWidthButtonStyle}
         >
-          {commit.busy ? "committing..." : "Commit"}
+          {mutation.busy && action === "commit" ? "committing..." : "Commit"}
         </button>
         <button type="button"
           className="btn ghost"
@@ -120,7 +111,7 @@ export function LifecycleActions({
           title={readOnly ? "registry offline" : undefined}
           style={fullWidthButtonStyle}
         >
-          {anchor.busy ? "anchoring..." : "Anchor"}
+          {mutation.busy && action === "anchor" ? "anchoring..." : "Anchor"}
         </button>
         <form onSubmit={submitRelease} style={{ display: "flex", gap: 8, minWidth: 0 }}>
           <input
@@ -131,7 +122,7 @@ export function LifecycleActions({
             disabled={disabled}
           />
           <button className="btn primary" type="submit" disabled={disabled || !version.trim()}>
-            {release.busy ? "releasing..." : "Release"}
+            {mutation.busy && action === "release" ? "releasing..." : "Release"}
           </button>
         </form>
         <form onSubmit={submitRollback} style={{ display: "flex", gap: 8, minWidth: 0 }}>
@@ -143,11 +134,11 @@ export function LifecycleActions({
             disabled={disabled}
           />
           <button className="btn ghost danger" type="submit" disabled={disabled}>
-            {rollback.busy ? "rolling back..." : "Rollback"}
+            {mutation.busy && action === "rollback" ? "rolling back..." : "Rollback"}
           </button>
         </form>
       </div>
-      <MutationBanner error={hasError ? status : null} success={hasError ? null : status} spacing="top" />
+      <MutationBanner state={mutation} spacing="top" />
     </div>
   );
 }

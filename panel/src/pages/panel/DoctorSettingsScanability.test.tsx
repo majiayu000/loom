@@ -127,6 +127,29 @@ test("DoctorPage routes binding and projection checks before target fallback", a
   }
 });
 
+test("DoctorPage distinguishes unavailable adapters from missing directories", async () => {
+  const doctor = vi.spyOn(api, "workspaceDoctor").mockResolvedValue({
+    healthy: false,
+    checks_v1: [{
+      section: "agents", id: "agent_skill_inventory", ok: false, severity: "warning",
+      message: "One adapter is unavailable", next_action: null, details: { agents: [
+        { agent: "alpha", default_path: null, available: false, unavailable_reason: "No configured root", present: false, registered_targets: [] },
+        { agent: "beta", default_path: "/fixture/beta", present: false, registered_targets: [] },
+      ] },
+    }],
+  });
+  try {
+    render(<DoctorPage apiReachable mode="live" refreshKey="inventory" />);
+    expect(await screen.findByText("alpha")).toBeInTheDocument();
+    expect(screen.getByText("No configured root")).toBeInTheDocument();
+    expect(screen.getByText("unavailable")).toBeInTheDocument();
+    expect(screen.getByText("/fixture/beta")).toBeInTheDocument();
+    expect(screen.getByText("missing")).toBeInTheDocument();
+  } finally {
+    doctor.mockRestore();
+  }
+});
+
 test("SettingsPage wraps long paths and exposes copy buttons", async () => {
   const originalInfo = api.info;
   api.info = async () => ({

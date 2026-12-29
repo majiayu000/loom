@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 import tarfile
@@ -86,6 +87,29 @@ class ReproducibleTarTest(unittest.TestCase):
                     self.assertEqual(int.from_bytes(output.read_bytes()[4:8], "little"), mtime)
                     with tarfile.open(output, "r:gz") as archive:
                         self.assertEqual(archive.getmember("bundle").mtime, mtime)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux byte filenames")
+    def test_raw_byte_name_round_trips_deterministically(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:
+            root = Path(tmp)
+            source = root / "bundle"
+            source.mkdir()
+            raw_name = os.fsdecode(b"asset-\xff")
+            (source / raw_name).write_bytes(b"raw")
+            (source / "asset-z").write_bytes(b"ordinary")
+
+            archives = [root / "one.tar.gz", root / "two.tar.gz"]
+            for output in archives:
+                subprocess.run(
+                    [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--mtime", "0"],
+                    check=True,
+                )
+                with tarfile.open(output, "r:gz") as archive:
+                    names = [os.fsencode(name) for name in archive.getnames()]
+                    self.assertEqual(names, [b"bundle", b"bundle/asset-z", b"bundle/asset-\xff"])
+                    with archive.extractfile(f"bundle/{raw_name}") as stream:
+                        self.assertEqual(stream.read(), b"raw")
+            self.assertEqual(archives[0].read_bytes(), archives[1].read_bytes())
 
     def test_archives_are_identical_and_metadata_is_normalized(self) -> None:
         with tempfile.TemporaryDirectory(prefix="loom-repro-tar-") as tmp:

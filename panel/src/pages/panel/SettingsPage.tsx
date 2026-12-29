@@ -72,6 +72,7 @@ export function SettingsPage({ live, mode, registryRoot }: SettingsPageProps) {
 
   const resetTweaks = () => {
     localStorage.removeItem("loom.tweaks");
+    localStorage.removeItem("loom.theme");
     setCleared(true);
     window.setTimeout(() => window.location.reload(), 400);
   };

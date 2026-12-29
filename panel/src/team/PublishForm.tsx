@@ -113,7 +113,7 @@ export function PublishForm({
               name="slug"
               defaultValue={skill?.slug}
               readOnly={!!skill}
-              pattern="[a-z0-9][a-z0-9-]*"
+              pattern="[a-z0-9](?:[a-z0-9]|-){0,99}"
               placeholder="code-review"
             />
           </label>

@@ -63,7 +63,7 @@ impl App {
                     "source_digest": source_digest,
                     "agents": args.agents.iter().map(|agent| agent_kind_as_str(*agent)).collect::<Vec<_>>(),
                     "workspace": use_args.workspace.as_ref().map(|path| path.display().to_string()),
-                    "scope": "project",
+                    "scope": use_args.scope,
                     "method": projection_method_as_str(args.method),
                     "target_root": use_args.target_root.as_ref().map(|path| path.display().to_string()),
                 },

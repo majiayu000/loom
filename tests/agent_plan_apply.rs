@@ -74,6 +74,35 @@ fn inject_legacy_rollback_token(root: &TestDir, plan_id: &str) {
 }
 
 #[test]
+fn durable_plan_use_reports_the_requested_scope() {
+    let root = TestDir::new("durable-plan-use-scope");
+    add_clean_skill(&root, "pdf-helper");
+    let target = root.path().join("plan-target");
+    let target = target.to_str().expect("target path");
+    for scope in ["user", "project"] {
+        let (output, env) = run_loom(
+            root.path(),
+            &[
+                "plan",
+                "use",
+                "pdf-helper",
+                "--agents",
+                "claude",
+                "--scope",
+                scope,
+                "--target-root",
+                target,
+            ],
+        );
+        assert!(output.status.success(), "plan use should pass: {env}");
+        let plan = &env["data"];
+        assert_eq!(plan["guards"]["scope"], json!(scope));
+        assert_eq!(plan["effects"][0]["scope"], json!(scope));
+        assert_eq!(plan["use_args"]["scope"], json!(scope));
+    }
+}
+
+#[test]
 fn durable_plan_apply_succeeds_and_replays_same_idempotency_key() {
     let root = TestDir::new("durable-plan-apply");
     let workspace = TestDir::new("durable-plan-apply-workspace");

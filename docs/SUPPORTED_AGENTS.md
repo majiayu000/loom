@@ -19,7 +19,7 @@ and the `workspace doctor` agent inventory check probe under `$HOME`.
 | `GeminiCli` | `gemini-cli` | `verified` | `$GEMINI_CLI_HOME` (fallback `$HOME`) supplies `.agents/skills` then `.gemini/skills`; project aliases match; no custom skills-dir override |
 | `Goose` | `goose` | `generic` | `$HOME/.config/goose/skills` |
 
-The built-in source of truth is `src/cli.rs` (the `AgentKind` enum) plus
+The built-in source of truth is `src/core/vocab.rs` (the `AgentKind` enum) plus
 `src/agent_adapters.rs`. External adapters use the protocol in
 `docs/AGENT_ADAPTERS.md`.
 
@@ -98,11 +98,11 @@ label used for routing through bindings.
 
 Adding a new built-in agent kind is a coordinated change:
 
-1. Add the variant to `AgentKind` in `src/cli.rs`, including the kebab-case
-   serde rename so it round-trips through the JSON envelope.
+1. Add the variant to `AgentKind` in `src/core/vocab.rs`; the enum uses
+   kebab-case wire names.
 2. Add the built-in adapter metadata in `src/agent_adapters.rs`.
-3. Extend `agent_kind_as_str` in `src/commands/helpers.rs`.
+3. Add its wire spelling to `AgentKind::as_str` in `src/core/vocab.rs`.
 4. Update this document and the `Quick Start` block of `README.md`.
-5. Cover the new variant in `tests/cli.rs` (serde round-trip) and add a
-   `workspace doctor` assertion in `tests/doctor.rs` if the new path needs an
-   inventory entry assertion.
+5. Add its wire spelling to `agent_kind_serde_round_trip_uses_kebab_case` in
+   `src/core/vocab.rs`. Extend `tests/doctor.rs` if its discovery path needs
+   an inventory assertion.

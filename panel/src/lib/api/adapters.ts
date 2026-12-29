@@ -182,7 +182,7 @@ export function adaptBinding(b: RegistryBinding, rules: RegistryRule[]): Binding
   return {
     id: b.binding_id,
     skill: bindingRules.length === 0 ? "—" : multi ? "multi" : bindingRules[0].skill_id,
-    target: b.default_target_id,
+    target: rule?.target_id ?? b.default_target_id,
     matcher: `${b.workspace_matcher.kind}:${b.workspace_matcher.value}`,
     method: rule ? toMethod(rule.method) : "unknown",
     policy: b.policy_profile,

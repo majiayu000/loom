@@ -271,7 +271,9 @@ fn skill_eval_trigger_cleanup_failure_records_failed_event() {
     let (output, envelope) = run_loom_with_env(
         root.path(),
         &[("LOOM_EVAL_MOCK_CLEANUP_FAIL", "1")],
-        &["skill", "eval", "trigger", "demo", "--agent", "codex", "--runner", "mock"],
+        &[
+            "skill", "eval", "trigger", "demo", "--agent", "codex", "--runner", "mock",
+        ],
     );
     assert!(!output.status.success());
     assert_eq!(envelope["error"]["code"], json!("EVAL_FAILED"));
@@ -280,8 +282,11 @@ fn skill_eval_trigger_cleanup_failure_records_failed_event() {
     assert_eq!(report["summary"]["failed"], json!(0));
     assert_eq!(report["cleanup"]["status"], json!("failed"));
     let log = fs::read_to_string(root.path().join("state/telemetry/events.jsonl")).unwrap();
-    let events: Vec<Value> = log.lines().map(|line| serde_json::from_str(line).unwrap())
-        .filter(|event: &Value| event["event_type"] == "skill.eval").collect();
+    let events: Vec<Value> = log
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .filter(|event: &Value| event["event_type"] == "skill.eval")
+        .collect();
     assert_eq!(events.len(), 1);
     assert_eq!(events[0]["metrics"]["success"], json!(false));
 }

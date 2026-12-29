@@ -93,11 +93,6 @@ step "7. Workspace status snapshot"
 "${LOOM[@]}" workspace status
 
 step "Demo complete"
-cat <<EOF
-
-Launch the visual panel against this registry:
-
-    $LOOM_BIN --root "$ROOT" panel
-
-Then open http://localhost:43117 in your browser.
-EOF
+printf '\nLaunch the visual panel against this registry:\n\n'
+printf '    %q --root %q panel\n' "$LOOM_BIN" "$ROOT"
+printf '\nThen open http://localhost:43117 in your browser.\n'

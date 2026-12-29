@@ -19,7 +19,7 @@ def normalized_mode(path: Path, info: tarfile.TarInfo) -> int:
 def create_archive(source: Path, output: Path, mtime: int) -> None:
     source = source.resolve(strict=True)
     output.parent.mkdir(parents=True, exist_ok=True)
-    entries = [source, *sorted(source.rglob("*"), key=lambda path: path.relative_to(source).as_posix().encode())]
+    entries = [source, *sorted(source.rglob("*"), key=lambda path: os.fsencode(path.relative_to(source).as_posix()))]
 
     with output.open("wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=mtime, compresslevel=9) as compressed:

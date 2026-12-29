@@ -10,7 +10,7 @@ export interface LocalSkill {
 }
 
 const group = (skill: LocalSkill) => skill.source_status === "present" ? "present" : skill.source_status === "missing" ? "missing" : "attention";
-const labels = { present: "已导入", missing: "尚未导入当前仓库", attention: "需要检查" };
+const labels = { present: "已导入", missing: "仓库源文件缺失", attention: "需要检查" };
 const pageSize = 20;
 
 export function LocalSkillList({ skills, busy, onSelect }: {
@@ -32,13 +32,13 @@ export function LocalSkillList({ skills, busy, onSelect }: {
       <span className="local-total">{skills.length} 个条目</span>
     </div>
     <nav className="local-filters" aria-label="技能状态筛选">
-      {[["all", "全部"], ["present", "已导入"], ["missing", "未导入"], ["attention", "需检查"]].map(([key, label]) =>
+      {[["all", "全部"], ["present", "已导入"], ["missing", "缺少源文件"], ["attention", "需检查"]].map(([key, label]) =>
         <button type="button" key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); setPage(0); }}>{label}<span>{key === "all" ? skills.length : skills.filter(s => group(s) === key).length}</span></button>)}
     </nav>
     <div className="local-list-heading" aria-hidden="true"><span>技能 / 描述</span><span>仓库状态</span><span /></div>
     <div className="local-skill-rows">
       {filtered.slice(current * pageSize, (current + 1) * pageSize).map(s => <button type="button" className="local-skill-row" disabled={busy} key={s.skill_id} onClick={() => onSelect(s)}>
-        <span className="local-skill-copy"><strong>{s.skill_id}</strong><span>{s.description || (group(s) === "missing" ? "在 Agent 中发现，导入后可由 Loom 管理。" : "暂无描述，打开详情查看文件与诊断。")}</span></span>
+        <span className="local-skill-copy"><strong>{s.skill_id}</strong><span>{s.description || (group(s) === "missing" ? "当前仓库没有此技能的源文件。" : "暂无描述，打开详情查看文件与诊断。")}</span></span>
         <span className={`local-status local-status-${group(s)}`} title={s.source_status}>{labels[group(s)]}</span>
         <span className="local-row-arrow" aria-hidden="true">↗</span>
       </button>)}

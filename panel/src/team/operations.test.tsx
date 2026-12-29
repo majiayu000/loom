@@ -82,7 +82,7 @@ describe("native team workflows", () => {
       { target: { value: "/tmp/registry" } },
     );
     fireEvent.click(screen.getByText("读取本机技能"));
-    expect(await screen.findByText(/尚未导入当前仓库/)).toBeInTheDocument();
+    expect(await screen.findByText("仓库源文件缺失")).toBeInTheDocument();
     expect(screen.getByText("预览目录导入")).toBeDisabled();
     fireEvent.click(screen.getByText("选择技能目录"));
     await waitFor(() =>

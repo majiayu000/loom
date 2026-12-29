@@ -262,7 +262,7 @@ fn skill_lint_accepts_block_scalar_and_nested_metadata() {
         &root,
         "localized-skill",
         "SKILL.md",
-        "---\nname: localized-skill\ndescription: >\n  当用户需要检查技能元数据时，\n  使用这个技能执行严格校验。\nmetadata:\n  owner:\n    team: platform\n---\n# Localized\n",
+        "---\nname: localized-skill\ndescription: >\n  当用户需要检查技能元数据时，\n  ---\n  使用这个技能执行严格校验。\nmetadata:\n  owner:\n    team: platform\n---\n# Localized\n",
     );
 
     let (output, env) = run_loom(
@@ -276,6 +276,10 @@ fn skill_lint_accepts_block_scalar_and_nested_metadata() {
     );
     let report = report(&env);
     assert_eq!(report["valid"], Value::Bool(true));
+    assert_eq!(
+        report["frontmatter"]["description"],
+        Value::from("当用户需要检查技能元数据时， --- 使用这个技能执行严格校验。")
+    );
     assert_eq!(
         report["frontmatter"]["metadata"]["owner.team"],
         Value::from("platform")

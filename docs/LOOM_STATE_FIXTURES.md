@@ -17,9 +17,9 @@ The goal is to prove that the registry model can represent:
 
 This document is a schema exercise companion to:
 
-1. [LOOM_STATE_MODEL.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_MODEL.md)
-2. [LOOM_TEST_PLAN.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_TEST_PLAN.md)
-3. [LOOM_CLI_CONTRACT.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_CLI_CONTRACT.md)
+1. [LOOM_STATE_MODEL.md](LOOM_STATE_MODEL.md)
+2. [LOOM_TEST_PLAN.md](LOOM_TEST_PLAN.md)
+3. [LOOM_CLI_CONTRACT.md](LOOM_CLI_CONTRACT.md)
 
 ## 2. Fixture Layout
 

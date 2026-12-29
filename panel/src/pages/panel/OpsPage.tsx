@@ -22,18 +22,19 @@ export function OpsPage({ ops, operationCounts, onMutation, readOnly }: OpsPageP
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const retry = useMutation();
   const purge = useMutation();
-  const filtered = prioritizeActionNeeded(filter === "all" ? ops : ops.filter((o) => o.status === filter));
+  const replayable = ops.filter((op) => op.actionable ?? op.status === "pending");
+  const filtered = prioritizeActionNeeded(filter === "all" ? ops : filter === "pending" ? replayable : ops.filter((o) => o.status === filter));
   const selected = filtered.find((op) => op.id === selectedId) ?? null;
   const counts = summarizeOps(ops);
-  const actionableCount = operationCounts?.actionable_operations ?? ops.filter((op) => op.actionable || op.status !== "ok").length;
+  const actionableCount = operationCounts?.actionable_operations ?? replayable.length;
   const finalized = counts.ok + counts.err;
   const successRate = finalized > 0 ? (counts.ok / finalized) * 100 : null;
-  const oldestPending = ops.find((o) => o.actionable) ?? ops.find((o) => o.status !== "ok");
+  const oldestPending = actionableCount > 0 ? replayable[0] : undefined;
   const oldestPendingLabel = oldestPending
     ? `${oldestPending.kind.toLowerCase() === "project" ? "apply" : oldestPending.kind.replace(/[._-]/g, " ")} ${
         oldestPending.skill
       } → ${oldestPending.target}`
-    : "queue empty";
+    : actionableCount === 0 ? "queue empty" : "no replayable row in this view";
   const actionBusy = retry.busy || purge.busy;
   const bannerError = retry.error ?? purge.error;
   const bannerSuccess = retry.success ?? purge.success;
@@ -101,7 +102,7 @@ export function OpsPage({ ops, operationCounts, onMutation, readOnly }: OpsPageP
               <div style={section_label}>{COUNT_TERMS.activityRows}</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 24 }}>{counts.all}</div>
               <div style={{ fontSize: 11, color: "var(--ink-2)", marginTop: 10 }}>
-                {counts.ok} done · {counts.err} failed · {formatReplayableWrites(counts.pending)}
+                {counts.ok} done · {counts.err} failed · {formatReplayableWrites(replayable.length)}
               </div>
             </div>
           </div>
@@ -144,7 +145,7 @@ export function OpsPage({ ops, operationCounts, onMutation, readOnly }: OpsPageP
             >
               {filterLabel(k)}{" "}
               <span className="mono" style={{ color: "var(--ink-3)", marginLeft: 4 }}>
-                {counts[k]}
+                {k === "pending" ? replayable.length : counts[k]}
               </span>
             </button>
           ))}

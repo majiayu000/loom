@@ -176,6 +176,35 @@ describe("team first-run", () => {
     );
   });
 
+  it("opens the newly created workspace when another team is already selected", async () => {
+    const oldTeam = { id: "old", name: "Old workspace", owner_user_id: "alice" };
+    const newTeam = { id: "new", name: "New workspace", owner_user_id: "alice" };
+    let created = false;
+    vi.mocked(cloud.request).mockImplementation(async (path) => {
+      if (path === "/v1/teams") {
+        created = true;
+        return { team: newTeam };
+      }
+      if (path === "/v1/me/teams")
+        return { teams: created ? [oldTeam, newTeam] : [oldTeam] };
+      if (path.endsWith("/members")) return { members: [] };
+      return { skills: [] };
+    });
+    render(<TeamApp />);
+    await login();
+    const picker = screen.getByLabelText("当前工作空间");
+    await waitFor(() => expect(picker).toHaveValue("old"));
+    fireEvent.click(screen.getByRole("button", { name: /团队设置/ }));
+    fireEvent.change(await screen.findByLabelText("团队名称"), {
+      target: { value: "New workspace" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "创建空间" }));
+    await waitFor(() => expect(picker).toHaveValue("new"));
+    await waitFor(() =>
+      expect(cloud.request).toHaveBeenCalledWith("/v1/teams/new/members"),
+    );
+  });
+
   it("restores the native identity before loading private teams", async () => {
     vi.mocked(cloud.isDesktop).mockReturnValue(true);
     vi.mocked(cloud.native).mockResolvedValue({

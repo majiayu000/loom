@@ -154,6 +154,13 @@ EOF
 
   status_json="$(run_json "$repo" workspace status)"
   assert_ok "$status_json" "A status"
+  # Exercise the jq expression shown in the landing page against a real registry with one target.
+  local landing_filter
+  landing_filter="$(sed -nE "s/.*loom workspace status .*\\| jq( -e)? '([^']+)'.*/\\2/p" "$REPO_ROOT/panel/src/lib/cli_tabs.tsx")"
+  if [[ -z "$landing_filter" || "$(json_field "$status_json" "$landing_filter")" != "1" ]]; then
+    echo "FAILED [A landing workspace example]: expected one registered target" >&2
+    exit 1
+  fi
 
   printf 'A PASS target=%s binding=%s instance=%s\n' "$target_id" "$bind_id" "$instance_id"
 }

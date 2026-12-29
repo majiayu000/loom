@@ -85,4 +85,16 @@ expect_failure "src/missing.rs missing-or-excluded allowlist entry issue=#1000"
 printf 'src/allowed.rs 801 #999\n' > "$allowlist"
 expect_failure "allowlist:1 malformed entry"
 
+# A partial listing must not turn a failed traversal into a passing guard.
+printf 'src/allowed.rs\t801\t#999\n' > "$allowlist"
+find() {
+  command find "$@" || return $?
+  [[ "$3" != "$broken_scan" ]]
+}
+export -f find
+export broken_scan=l
+expect_failure "could not enumerate source symlinks"
+broken_scan=f
+expect_failure "could not enumerate production Rust files"
+
 echo "module-ceiling-test: passed"

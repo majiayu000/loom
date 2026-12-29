@@ -47,15 +47,30 @@ pub fn diff_changed_paths_from_ref(
     limit: usize,
 ) -> Result<(Vec<String>, bool)> {
     let path_str = path.to_string_lossy();
-    let output = run_git(ctx, &["diff", "--name-only", reference, "--", &path_str])?;
-    let all_paths = output
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(ToString::to_string)
-        .collect::<Vec<_>>();
-    let truncated = all_paths.len() > limit;
-    Ok((all_paths.into_iter().take(limit).collect(), truncated))
+    let args = ["diff", "--name-only", "-z", reference, "--", &path_str];
+    let output = run_git_allow_failure(ctx, &args)?;
+    if !output.status.success() {
+        return Err(anyhow!(
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+
+    let mut paths = output
+        .stdout
+        .split(|byte| *byte == 0)
+        .filter(|path| !path.is_empty());
+    let selected = paths
+        .by_ref()
+        .take(limit)
+        .map(|path| {
+            std::str::from_utf8(path)
+                .map(str::to_owned)
+                .unwrap_or_else(|_| format!("\"{}\"", path.escape_ascii()))
+        })
+        .collect();
+    Ok((selected, paths.next().is_some()))
 }
 
 pub(crate) fn parse_diff_shortstat(raw: &str) -> Result<DiffShortStat> {

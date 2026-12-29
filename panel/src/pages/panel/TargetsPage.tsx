@@ -48,7 +48,12 @@ export function TargetsPage({
     : [];
   const importObserved = useMutation();
   const observedTargets = targets.filter((t) => t.ownership === "observed");
-  const showObservedImport = skills.length === 0 && observedTargets.length > 0;
+  const showObservedImport = observedTargets.length > 0 && (
+    skills.length === 0 || skills.some((skill) =>
+      skill.sourceStatus === "missing" &&
+      observedTargets.some((target) => skill.observedTargetIds?.includes(target.id)),
+    )
+  );
 
   useEffect(() => {
     if (readOnly) setAddOpen(false);

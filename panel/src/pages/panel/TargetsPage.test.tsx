@@ -148,6 +148,29 @@ describe("TargetsPage — ownership tier tooltip", () => {
     });
   });
 
+  it("keeps import available for discovered skills until they have registry sources", () => {
+    const target = makeTarget("target-observed", "observed");
+    const imported = makeObservedSkill("imported", target.id);
+    const discovered: Skill = {
+      ...makeObservedSkill("discovered", target.id),
+      sourceStatus: "missing",
+      sources: ["observed"],
+    };
+    const props = {
+      targets: [target], selectedTarget: null, onSelectTarget: () => {},
+      onRemoveTarget: () => {}, onMutation: () => {}, readOnly: false, mutationVersion: 0,
+    };
+    const button = () => screen.queryByRole("button", { name: "Import observed skills" });
+    const view = render(<TargetsPage {...props} skills={[discovered]} />);
+    expect(button()).toBeEnabled();
+    view.rerender(<TargetsPage {...props} skills={[imported, discovered]} />);
+    expect(button()).toBeEnabled();
+    view.rerender(<TargetsPage {...props} skills={[imported]} />);
+    expect(button()).not.toBeInTheDocument();
+    view.rerender(<TargetsPage {...props} skills={[{ ...discovered, observedTargetIds: ["removed-target"] }]} />);
+    expect(button()).not.toBeInTheDocument();
+  });
+
   it("shows observed target inventory separately from projections", () => {
     vi.spyOn(api, "targetShow").mockResolvedValue({
       ok: true,

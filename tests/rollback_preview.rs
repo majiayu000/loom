@@ -325,7 +325,7 @@ fn rollback_preview_preserves_git_pathnames() {
         .iter()
         .map(|name| format!("skills/demo/{name}"))
         .collect();
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     {
         use std::ffi::OsStr;
         use std::os::unix::ffi::OsStrExt;

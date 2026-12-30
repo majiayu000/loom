@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check the walkthrough's copyable panel command without running or installing Loom."""
+"""Check the walkthrough's copyable shell hints without running or installing Loom."""
 
 import os
 from pathlib import Path
 import subprocess
+import sys
 import unittest
 
 
@@ -32,6 +33,41 @@ class DemoPanelHint(unittest.TestCase):
                 )
                 self.assertEqual(argv.split(b"\0")[:-1],
                                  [os.fsencode(s) for s in (binary, "--root", root, "panel")])
+
+    def test_cleanup_advice_only_targets_generated_directories(self):
+        script = Path(__file__).resolve().parent / "demo.sh"
+        # Stop before any writes: even a failed demo prints its EXIT hint.
+        setup = """
+            jq() { return 0; }
+            mkdir() { return 73; }
+            mktemp() { printf '%s\\n' "$FIXTURE_ROOT"; }
+            export -f jq mkdir mktemp
+            exec bash "$@"
+        """
+        for root in ("/fixture/demo", "/fixture/Casey's $HOME/demo path"):
+            for generated in (True, False):
+                with self.subTest(root=root, generated=generated):
+                    result = subprocess.run(
+                        ["bash", "-c", setup, "demo-test", str(script),
+                         *([] if generated else [root])],
+                        env={**os.environ, "LOOM_BIN": sys.executable, "FIXTURE_ROOT": root},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 73, result.stderr)
+                    hints = [line.strip().removeprefix("Remove with: ")
+                             for line in result.stdout.splitlines()
+                             if line.strip().startswith("Remove with: ")]
+                    if not generated:
+                        self.assertEqual(hints, [])
+                        continue
+                    self.assertEqual(len(hints), 1)
+                    # Parse the displayed command as arguments; never execute it.
+                    argv = subprocess.check_output(
+                        ["bash", "-c", 'set -- ' + hints[0] + '; printf "%s\\0" "$@"']
+                    )
+                    self.assertEqual(argv.rstrip(b"\0").split(b"\0"), [
+                        b"rm", b"-rf", b"--", os.fsencode(root),
+                    ])
 
 
 if __name__ == "__main__":

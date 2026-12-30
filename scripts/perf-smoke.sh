@@ -156,12 +156,19 @@ import time
 
 bin_path = str(pathlib.Path(sys.argv[1]).resolve())
 
+def run_probe(args, **kwargs):
+    # The percentile limit only applies after a child exits.
+    try:
+        return subprocess.run(args, timeout=30, check=True, **kwargs)
+    except subprocess.TimeoutExpired as exc:
+        raise SystemExit(f"{' '.join(args)} did not finish within 30s") from exc
+
 def measure(args, limit_ms, *, cwd=None, env=None):
-    subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    run_probe(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     samples = []
     for _ in range(20):
         start = time.perf_counter()
-        subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        run_probe(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         samples.append((time.perf_counter() - start) * 1000)
     samples.sort()
     p95 = samples[math.ceil(len(samples) * 0.95) - 1]
@@ -221,7 +228,7 @@ with tempfile.TemporaryDirectory(prefix="loom-perf-convergence-") as root:
     env["HOME"] = str(home_path)
     common = [bin_path, "--json", "--root", root]
     inspect_args = common + ["skill", "inspect", "demo", "--agent", "claude"]
-    probe = subprocess.run(inspect_args, cwd=root, env=env, capture_output=True, text=True, check=True)
+    probe = run_probe(inspect_args, cwd=root, env=env, capture_output=True, text=True)
     convergence = json.loads(probe.stdout)["data"]["convergence"]
     if convergence["projections"]["state"] != "converged":
         raise SystemExit("perf fixture did not exercise a converged projection")

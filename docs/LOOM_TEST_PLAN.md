@@ -15,7 +15,7 @@ The goal is to prove that the design:
 3. survives failure and ambiguity
 4. is usable by agents without guessing
 
-This test plan validates [LOOM_STATE_MODEL.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_MODEL.md) and [LOOM_STATE_MIGRATION_NOTES.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_MIGRATION_NOTES.md).
+This test plan validates [LOOM_STATE_MODEL.md](LOOM_STATE_MODEL.md) and [LOOM_STATE_MIGRATION_NOTES.md](LOOM_STATE_MIGRATION_NOTES.md).
 
 ## 2. Validation Strategy
 

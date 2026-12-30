@@ -14,12 +14,12 @@ This document reviews the current registry state document set as a whole.
 
 Reviewed documents:
 
-1. [LOOM_STATE_MODEL.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_MODEL.md)
-2. [LOOM_STATE_MIGRATION_NOTES.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_MIGRATION_NOTES.md)
-3. [LOOM_TEST_PLAN.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_TEST_PLAN.md)
-4. [LOOM_CLI_CONTRACT.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_CLI_CONTRACT.md)
-5. [LOOM_STATE_FIXTURES.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_STATE_FIXTURES.md)
-6. [LOOM_API_CONTRACT.md](/Users/lifcc/Desktop/code/work/infra/loom/docs/LOOM_API_CONTRACT.md)
+1. [LOOM_STATE_MODEL.md](LOOM_STATE_MODEL.md)
+2. [LOOM_STATE_MIGRATION_NOTES.md](LOOM_STATE_MIGRATION_NOTES.md)
+3. [LOOM_TEST_PLAN.md](LOOM_TEST_PLAN.md)
+4. [LOOM_CLI_CONTRACT.md](LOOM_CLI_CONTRACT.md)
+5. [LOOM_STATE_FIXTURES.md](LOOM_STATE_FIXTURES.md)
+6. [LOOM_API_CONTRACT.md](LOOM_API_CONTRACT.md)
 
 The goal is to identify:
 

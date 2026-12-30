@@ -87,10 +87,10 @@ Acceptance:
 Problem:
 Sync exists as actions in top-level buttons, but not as a dedicated operational page.
 
-Current surface:
-- [panel/src/pages/panel/PlaceholderPage.tsx](../panel/src/pages/panel/PlaceholderPage.tsx)
-- [panel/src/components/panel/Sidebar.tsx](../panel/src/components/panel/Sidebar.tsx)
-- [panel/src/components/panel/Topbar.tsx](../panel/src/components/panel/Topbar.tsx)
+Historical surface: `PlaceholderPage.tsx`, `Sidebar.tsx`, and `Topbar.tsx` (removed). Current successors:
+- [SyncPage.tsx](../panel/src/pages/panel/SyncPage.tsx)
+- [ActivityBar.tsx](../panel/src/components/panel/ActivityBar.tsx) (navigation)
+- [ControlRoomShell.tsx](../panel/src/components/panel/ControlRoomShell.tsx) (shell and command palette wiring)
 
 Needed backend/API support:
 - Rich remote status payload:
@@ -121,8 +121,8 @@ Acceptance:
 Problem:
 Audit/history is central to Loom’s value proposition, but the UI still routes this area to a placeholder.
 
-Current surface:
-- [panel/src/pages/panel/PlaceholderPage.tsx](../panel/src/pages/panel/PlaceholderPage.tsx)
+Historical surface: `PlaceholderPage.tsx` (removed). Current successor:
+- [HistoryPage.tsx](../panel/src/pages/panel/HistoryPage.tsx)
 
 Needed backend/API support:
 - Read-only history timeline endpoint or payload including:
@@ -147,8 +147,8 @@ Acceptance:
 Problem:
 The search box visually promises global navigation, but currently has no behavior.
 
-Current surface:
-- [panel/src/components/panel/Topbar.tsx](../panel/src/components/panel/Topbar.tsx)
+Historical surface: `Topbar.tsx` (removed). Current successor:
+- [CommandPalette.tsx](../panel/src/components/panel/CommandPalette.tsx)
 
 UI work:
 - Add `⌘K` / `Ctrl+K` command palette.

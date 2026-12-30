@@ -122,5 +122,16 @@
       "additionalProperties": false
     }
   },
+  "if": {
+    "properties": {
+      "capabilities": {
+        "required": ["automatic_discovery"],
+        "properties": { "automatic_discovery": { "const": true } }
+      }
+    }
+  },
+  "then": {
+    "properties": { "discovery_roots": { "minItems": 1 } }
+  },
   "additionalProperties": false
 }

@@ -64,15 +64,18 @@ const projections: RegistryProjection[] = [
   },
 ];
 
-function renderControlPlane(initialTab: "targets" | "bindings" | "projections" = "targets") {
+function renderControlPlane(
+  initialTab: "targets" | "bindings" | "projections" = "targets",
+  graph = { targets: [target], bindings: [multiBinding], projections },
+) {
   const onNavigate = vi.fn();
   render(
     <ControlPlanePage
       initialTab={initialTab}
       skills={[skill]}
-      targets={[target]}
-      bindings={[multiBinding]}
-      projections={projections}
+      targets={graph.targets}
+      bindings={graph.bindings}
+      projections={graph.projections}
       selectedTarget={null}
       onSelectTarget={() => {}}
       selectedBinding={null}
@@ -108,6 +111,33 @@ describe("ControlPlanePage", () => {
     const routes = screen.getByRole("table");
     expect(within(routes).getAllByText("multi")).toHaveLength(2);
     expect(within(routes).getByText("binding-1")).toBeInTheDocument();
+  });
+
+  it("joins target cards and routes without rescanning either registry for each row", () => {
+    const size = 32;
+    let reads = 0;
+    const targets = Array.from({ length: size }, (_, i) => ({
+      ...target,
+      get id() { reads++; return `target-${i}`; },
+    }));
+    const bindings = Array.from({ length: size }, (_, i) => ({
+      ...multiBinding,
+      id: `binding-${i}`,
+      get target() { reads++; return `target-${i}`; },
+    }));
+    const rows = Array.from({ length: size }, (_, i) => ({
+      ...projections[0],
+      instance_id: `projection-${i}`,
+      get target_id() { reads++; return `target-${i}`; },
+      get binding_id() { reads++; return `binding-${i}`; },
+    }));
+    renderControlPlane("targets", { targets, bindings, projections: rows });
+    reads = 0;
+    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+
+    expect(screen.getAllByText("writes projections · 1 binding · 1 projection")).toHaveLength(size);
+    expect(within(screen.getByRole("table")).getAllByText("healthy 1")).toHaveLength(size);
+    expect(reads).toBeLessThan(size * 25);
   });
 
   it("navigates to the matching page key when a direct tab is selected", () => {

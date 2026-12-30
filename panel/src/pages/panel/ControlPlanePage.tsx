@@ -142,6 +142,28 @@ function ControlPlaneGraph({
   const health = useMemo(() => countBy(projections, (projection) => projection.observed_drift ? "drifted" : projection.health || "unknown"), [projections]);
   const methods = useMemo(() => countBy(projections, (projection) => projection.method || "unknown"), [projections]);
 
+  const routes = useMemo(() => {
+    const targetById = new Map<string, Target>();
+    const bindingsPerTarget = new Map<string, number>();
+    const projectionsPerTarget = new Map<string, number>();
+    const projectionsByBinding = new Map<string, RegistryProjection[]>();
+    for (const target of targets) {
+      if (!targetById.has(target.id)) targetById.set(target.id, target);
+    }
+    for (const binding of bindings) {
+      bindingsPerTarget.set(binding.target, (bindingsPerTarget.get(binding.target) ?? 0) + 1);
+    }
+    for (const projection of projections) {
+      const { target_id, binding_id } = projection;
+      projectionsPerTarget.set(target_id, (projectionsPerTarget.get(target_id) ?? 0) + 1);
+      if (binding_id === undefined) continue;
+      const group = projectionsByBinding.get(binding_id);
+      if (group) group.push(projection);
+      else projectionsByBinding.set(binding_id, [projection]);
+    }
+    return { targetById, bindingsPerTarget, projectionsPerTarget, projectionsByBinding };
+  }, [targets, bindings, projections]);
+
   return (
     <div className="page-body">
       <div className="kpi-row" style={{ marginBottom: 16 }}>
@@ -160,7 +182,7 @@ function ControlPlaneGraph({
           <div className="card-body" style={{ display: "grid", gap: 10 }}>
             {targets.length === 0 && <div className="empty">No targets registered.</div>}
             {targets.map((target) => (
-              <TargetCard key={target.id} target={target} bindings={bindings} projections={projections} />
+              <TargetCard key={target.id} target={target} inboundBindings={routes.bindingsPerTarget.get(target.id) ?? 0} projectionCount={routes.projectionsPerTarget.get(target.id) ?? 0} />
             ))}
           </div>
         </section>
@@ -189,8 +211,8 @@ function ControlPlaneGraph({
                     <BindingGraphRow
                       key={binding.id}
                       binding={binding}
-                      target={targets.find((target) => target.id === binding.target)}
-                      projections={projections.filter((projection) => projection.binding_id === binding.id)}
+                      target={routes.targetById.get(binding.target)}
+                      projections={routes.projectionsByBinding.get(binding.id) ?? []}
                     />
                   ))}
                 </tbody>
@@ -203,9 +225,7 @@ function ControlPlaneGraph({
   );
 }
 
-function TargetCard({ target, bindings, projections }: { target: Target; bindings: Binding[]; projections: RegistryProjection[] }) {
-  const inboundBindings = bindings.filter((binding) => binding.target === target.id).length;
-  const targetProjections = projections.filter((projection) => projection.target_id === target.id);
+function TargetCard({ target, inboundBindings, projectionCount }: { target: Target; inboundBindings: number; projectionCount: number }) {
   return (
     <div style={{ border: "1px solid var(--line)", borderRadius: 6, padding: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -217,7 +237,7 @@ function TargetCard({ target, bindings, projections }: { target: Target; binding
         <span className={`chip ${target.ownership}`}>{target.ownership}</span>
       </div>
       <div className="mono dim" style={{ marginTop: 9, fontSize: 11 }}>
-        {capabilities(target)} · {inboundBindings} binding{inboundBindings === 1 ? "" : "s"} · {targetProjections.length} projection{targetProjections.length === 1 ? "" : "s"}
+        {capabilities(target)} · {inboundBindings} binding{inboundBindings === 1 ? "" : "s"} · {projectionCount} projection{projectionCount === 1 ? "" : "s"}
       </div>
     </div>
   );

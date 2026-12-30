@@ -66,6 +66,8 @@ the same three contract assets under `share/loom`.
 After the release is published:
 
 ```bash
+(
+set -eu
 tag=vX.Y.Z
 version="${tag#v}"
 target=aarch64-apple-darwin
@@ -88,6 +90,7 @@ sleep 1
 kill -0 "$panel_pid"
 kill "$panel_pid"
 wait "$panel_pid" 2>/dev/null || true
+)
 ```
 
 After the Homebrew PR is merged:

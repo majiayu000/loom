@@ -43,6 +43,28 @@ describe("answerAsk", () => {
     expect(answerAsk(" ReVieW ", [...others, review], true).skills).toEqual([review]);
   });
 
+  it("does not infer an empty team from an empty filtered or unloaded list", () => {
+    for (const query of ["有什么", "review"]) {
+      const answer = answerAsk(query, [], true);
+      expect(answer.skills).toBeUndefined();
+      expect(answer.text).toContain("没有已加载的技能");
+      expect(answer.text).toContain("团队技能");
+    }
+  });
+
+  it("scopes counts and misses to loaded rows when another page exists", () => {
+    const catalog = Array.from({ length: 51 }, (_, i) => ({
+      ...review, id: String(i), slug: `tool-${i}`, title: `Tool ${i}`,
+    }));
+    const firstPage = catalog.slice(0, 50);
+    expect(answerAsk("有什么", firstPage, true).text).toContain("已加载 50 个技能");
+    expect(answerAsk("Tool", firstPage, true).text).toContain("已加载的技能里有 50 个匹配项");
+    const miss = answerAsk("tool-50", firstPage, true);
+    expect(miss.skills).toBeUndefined();
+    expect(miss.text).toContain("已加载的技能里没有匹配项");
+    expect(answerAsk("tool-50", catalog, true).skills).toEqual([catalog[50]]);
+  });
+
   it("returns matching skills from the current catalog", () => {
     const answer = answerAsk("审查", [review], true);
     expect(answer.skills).toEqual([review]);

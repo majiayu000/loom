@@ -149,6 +149,22 @@ afterEach(() => {
 });
 
 describe("SkillMPanel", () => {
+  it("counts every persisted projection health state separately from queued operations", () => {
+    const states = ["healthy", "drifted", "drifted", "missing", "conflict", "orphaned"];
+    panelData.current = { ...panelData.liveOps, projections: states.map((health, index) => ({
+      instance_id: `projection-${index}`, skill_id: "demo", target_id: "target-demo",
+      materialized_path: "/fixture/demo", method: "copy", last_applied_rev: "rev", health,
+    })) };
+    const { container } = render(<SkillMPanel />);
+    const rows = Array.from(container.querySelectorAll(".ovh-row"), row => [
+      row.querySelector(".ovh-label")?.textContent,
+      Number(row.querySelector("b")?.textContent),
+    ]);
+    expect(Object.fromEntries(rows)).toEqual({
+      healthy: 1, drifted: 2, missing: 1, conflict: 1, orphaned: 1,
+    });
+  });
+
   it("labels both sides of local midnight by the actual calendar date", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-06-15T12:00:00Z"));
     vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-480);

@@ -66,11 +66,11 @@ loom --json --root ~/loom-registry skill add /path/to/my-skill --name my-skill
 ```
 
 ### 5.3 注册 target（支持多目录）
-
+以下步骤需要 `jq`；在同一个专用 Bash 环境中依次执行 5.3–5.5 的投影步骤，复用返回的 ID，而不是猜测 ID。
 ```bash
-mkdir -p "$HOME/.loom-targets/claude/skills" "$HOME/.loom-targets/claude-work/skills" "$HOME/.loom-targets/codex/skills"
-loom --json --root ~/loom-registry target add --agent claude --path "$HOME/.loom-targets/claude/skills" --ownership managed
-loom --json --root ~/loom-registry target add --agent claude --path "$HOME/.loom-targets/claude-work/skills" --ownership managed
+set -euo pipefail; mkdir -p "$HOME/.loom-targets/claude/skills" "$HOME/.loom-targets/claude-work/skills" "$HOME/.loom-targets/codex/skills"
+CLAUDE_TARGET_ID="$(loom --json --root ~/loom-registry target add --agent claude --path "$HOME/.loom-targets/claude/skills" --ownership managed | jq -er 'select(.ok == true) | .data.target.target_id | select(type == "string" and length > 0)')"
+WORK_TARGET_ID="$(loom --json --root ~/loom-registry target add --agent claude --path "$HOME/.loom-targets/claude-work/skills" --ownership managed | jq -er 'select(.ok == true) | .data.target.target_id | select(type == "string" and length > 0)')"
 loom --json --root ~/loom-registry target add --agent codex --path "$HOME/.loom-targets/codex/skills" --ownership managed
 ```
 
@@ -82,26 +82,26 @@ active view；应显式激活需要的 skill。
 ### 5.4 绑定 workspace 到默认 target
 
 ```bash
-loom --json --root ~/loom-registry workspace binding add \
+BINDING_ID="$(loom --json --root ~/loom-registry workspace binding add \
   --agent claude \
   --profile project-a \
   --matcher-kind path-prefix \
   --matcher-value /Users/you/work/project-a \
-  --target target_claude_claude_skills
+  --target "$CLAUDE_TARGET_ID" | jq -er 'select(.ok == true) | .data.binding.binding_id | select(type == "string" and length > 0)')"
 ```
 
 ### 5.5 投影、编辑、回写
 
 ```bash
-# 投影到默认 target
-loom --json --root ~/loom-registry skill project my-skill --binding bind_claude_project_a --method symlink
-
-# 或显式选择另一个 target
-loom --json --root ~/loom-registry skill project my-skill --binding bind_claude_project_a --target target_claude_claude_work_skills --method copy
-
-# 编辑 live 文件后，提交投影侧修改
-loom --json --root ~/loom-registry skill commit my-skill --from-projection --instance <instance-id> --message "commit live edits"
+# 二选一：默认 target；如需另一个 target，先设置 USE_WORK_TARGET=1
+if [[ "${USE_WORK_TARGET:-0}" == 1 ]]; then
+  INSTANCE_ID="$(loom --json --root ~/loom-registry skill project my-skill --binding "$BINDING_ID" --target "$WORK_TARGET_ID" --method copy | jq -er 'select(.ok == true) | .data.projection.instance_id | select(type == "string" and length > 0)')"
+else
+  INSTANCE_ID="$(loom --json --root ~/loom-registry skill project my-skill --binding "$BINDING_ID" --method symlink | jq -er 'select(.ok == true) | .data.projection.instance_id | select(type == "string" and length > 0)')"
+fi
 ```
+编辑并检查所选 live 文件后，在同一 Bash 环境执行 `loom --json --root ~/loom-registry skill commit my-skill --from-projection --instance "$INSTANCE_ID" --message "commit live edits"`。
+
 
 ## 6. 当前命令面
 

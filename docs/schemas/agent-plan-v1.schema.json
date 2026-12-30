@@ -49,8 +49,10 @@
         "registry_head": { "type": "string" },
         "skill": { "type": "string" },
         "source_digest": {
-          "type": "string",
-          "pattern": "^sha256:[a-f0-9]{64}$"
+          "anyOf": [
+            { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+            { "const": "absent" }
+          ]
         },
         "agents": {
           "type": "array",
@@ -88,7 +90,7 @@
       ],
       "properties": {
         "skill": { "type": "string" },
-        "direction": { "enum": ["source", "projection"] },
+        "direction": { "enum": ["source", "projection", "team"] },
         "instance": { "type": ["string", "null"] },
         "agent": { "type": ["string", "null"] },
         "workspace_argument": { "type": ["string", "null"] },
@@ -156,6 +158,25 @@
           "requires_digest_confirmation",
           "execution_enabled"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": ["request_scope"],
+        "properties": {
+          "request_scope": {
+            "required": ["direction"],
+            "properties": { "direction": { "const": "team" } }
+          }
+        }
+      },
+      "then": { "properties": { "operation": { "const": "converge" } } },
+      "else": {
+        "properties": {
+          "guards": {
+            "properties": { "source_digest": { "not": { "const": "absent" } } }
+          }
+        }
       }
     }
   ],

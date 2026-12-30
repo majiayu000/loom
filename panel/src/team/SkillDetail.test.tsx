@@ -40,6 +40,23 @@ const version = {
   created_at: "2026-09-08",
 };
 describe("cloud detail workflows", () => {
+  it("exposes skill metadata editing only on initial publication", () => {
+    const props = { team: "t", busy: false, run, done: vi.fn(), close: vi.fn() };
+    const view = render(<PublishForm {...props} skill={skill} />);
+    const labels = ["显示名称", "它解决什么问题？", "同事可以怎样使用？"];
+    for (const label of labels) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("readonly");
+    }
+    expect(screen.getByLabelText("版本号")).not.toHaveAttribute("readonly");
+    expect(screen.getByLabelText("本次变更")).not.toHaveAttribute("readonly");
+    expect(screen.getByText(/请在技能详情中选择“编辑介绍”/)).toBeInTheDocument();
+
+    view.rerender(<PublishForm {...props} />);
+    for (const label of labels) {
+      expect(screen.getByLabelText(label)).not.toHaveAttribute("readonly");
+    }
+    expect(screen.queryByText(/请在技能详情中选择“编辑介绍”/)).not.toBeInTheDocument();
+  });
   it("validates team publish slugs before submission", () => {
     render(
       <PublishForm team="t" busy={false} run={run} done={vi.fn()} close={vi.fn()} />,

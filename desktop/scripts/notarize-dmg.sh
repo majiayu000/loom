@@ -17,6 +17,7 @@ if [ ! -f "$APPLE_API_KEY_PATH" ]; then
 fi
 
 echo "Submitting $(basename "$dmg") to notarytool..."
+submit_rc=0
 submission=$(
   xcrun notarytool submit "$dmg" \
     --key "$APPLE_API_KEY_PATH" \
@@ -25,8 +26,12 @@ submission=$(
     --wait \
     --timeout 20m \
     --output-format json
-)
+) || submit_rc=$?
 printf '%s\n' "$submission"
+if [ "$submit_rc" -ne 0 ]; then
+  echo "notarize-dmg: notarytool submit exited with status $submit_rc" >&2
+  exit "$submit_rc"
+fi
 
 parsed=$(
   printf '%s\n' "$submission" | python3 -c '

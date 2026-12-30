@@ -68,6 +68,18 @@ def release_payload(
     return tagged, latest
 
 
+def advertises_installer(readme: str) -> bool:
+    # Look for a copyable default invocation, not the prefix of a different command.
+    visible = re.sub(r"<!--.*?(?:-->|\Z)", "", readme, flags=re.DOTALL)
+    command = re.escape(f"curl -fsSL {INSTALLER_URL} | sh")
+    return re.search(
+        rf"^[ \t]*(?:\$[ \t]+)?{command}(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$"
+        rf"|(?<!`)`{command}`(?!`)",
+        visible,
+        flags=re.MULTILINE,
+    ) is not None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", default="majiayu000/loom")
@@ -136,7 +148,7 @@ def main() -> int:
     except OSError as error:
         failures.append(f"could not read {args.readme}: {error}")
         readme = ""
-    if f"curl -fsSL {INSTALLER_URL} | sh" not in readme:
+    if not advertises_installer(readme):
         failures.append("README does not advertise the supported one-command installer")
     if HOMEBREW_COMMAND in readme:
         try:

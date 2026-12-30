@@ -211,14 +211,17 @@ export function SkillDiff({ skillName }: { skillName: string }) {
     api
       .skillDiff(skillName, revA || undefined, revB || undefined, ctrl.signal)
       .then((payload) => {
-        if (payload.data) {
-          setFiles(payload.data.files);
-          setHeader(`${payload.data.rev_a.slice(0, 7)} -> ${payload.data.rev_b.slice(0, 7)}`);
+        if (ctrl.signal.aborted) return;
+        const data = payload?.data;
+        if (!data || !Array.isArray(data.files) || typeof data.rev_a !== "string" || typeof data.rev_b !== "string") {
+          throw new Error("Diff response is missing revision or file data.");
         }
+        setFiles(data.files);
+        setHeader(`${data.rev_a.slice(0, 7)} -> ${data.rev_b.slice(0, 7)}`);
         setLoading(false);
       })
       .catch((err: Error) => {
-        if (err.name !== "AbortError") {
+        if (!ctrl.signal.aborted && err.name !== "AbortError") {
           setError(err.message);
           setFiles(null);
           setHeader("");

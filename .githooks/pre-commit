@@ -29,3 +29,18 @@ if ! cargo fmt --all -- --check; then
     echo "[pre-commit] Fix with 'cargo fmt --all' (or 'make fmt'), then re-stage." >&2
     exit 1
 fi
+
+# The Cloud and Desktop crates are independent of the root Cargo manifest.
+# Mirror their CI format gates only when the index includes Rust changes there.
+for crate in cloud desktop; do
+    if git diff --cached --quiet --diff-filter=ACMR -- "$crate/*.rs"; then
+        continue
+    else
+        status=$?
+        [ "$status" -eq 1 ] || exit "$status"
+    fi
+    if ! cargo fmt --manifest-path "$crate/Cargo.toml" -- --check; then
+        echo "[pre-commit] Format check failed for $crate. Run 'cargo fmt --manifest-path $crate/Cargo.toml', then re-stage." >&2
+        exit 1
+    fi
+done

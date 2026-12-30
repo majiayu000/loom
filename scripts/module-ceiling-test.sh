@@ -47,6 +47,19 @@ grep -F "WARNING src/warning.rs 701 800" "$fixture/output.log" >/dev/null
 grep -F "ALLOWLIST src/allowed.rs 801 800 baseline=801 issue=#999" "$fixture/output.log" >/dev/null
 grep -F "module-ceiling: passed warnings=1 allowlisted=1" "$fixture/output.log" >/dev/null
 
+# Baselines are unsigned decimal counts, even when they are padded.
+printf 'src/allowed.rs\t0801\t#999\n' > "$allowlist"
+run_guard >"$fixture/output.log" 2>&1
+grep -F "ALLOWLIST src/allowed.rs 801 800 baseline=801 issue=#999" "$fixture/output.log" >/dev/null
+write_lines "$fixture/src/allowed.rs" 850
+expect_failure "src/allowed.rs 850 800 baseline-growth=801 issue=#999"
+write_lines "$fixture/src/allowed.rs" 801
+
+# A decimal larger than the shell's integer range must not wrap to 801.
+printf 'src/allowed.rs\t18446744073709552417\t#999\n' > "$allowlist"
+expect_failure "src/allowed.rs 801 800 baseline-decrease=18446744073709552417"
+printf 'src/allowed.rs\t801\t#999\n' > "$allowlist"
+
 write_lines "$fixture/src/unallowlisted.rs" 801
 expect_failure "src/unallowlisted.rs 801 800 not-allowlisted"
 rm "$fixture/src/unallowlisted.rs"

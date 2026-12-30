@@ -50,6 +50,9 @@ loom skill release fixflow v1.0.0
 Automation should keep the registry root explicit and parse only JSON envelopes:
 
 ```bash
+# Run as a Bash script. Reuse the same REQUEST_ID for retries.
+set -euo pipefail
+: "${REQUEST_ID:?Set and retain an idempotency key for this operation}"
 ROOT="$HOME/.loom-registry"
 loom --json --root "$ROOT" workspace init --scan-existing
 loom --json --root "$ROOT" skill author new fixflow --template coding-workflow

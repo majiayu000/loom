@@ -69,6 +69,36 @@ describe("installed team version comparison", () => {
       : "同名技能来自其他来源，未算作此团队技能的安装。";
     expect(await screen.findByText(expected)).toBeInTheDocument();
   });
+  it.each([
+    ["missing provenance", {}],
+    ["missing team", { provenance: {} }],
+    ["missing origin", { provenance: { team: { ...source, service_origin: undefined } } }],
+    ["missing team ID", { provenance: { team: { ...source, team_id: "" } } }],
+    ["missing skill ID", { provenance: { team: { ...source, skill_id: null } } }],
+    ["missing version", { provenance: { team: { ...source, version_id: " " } } }],
+    ["missing version selector", { provenance: { team: { ...source, requested_ref: undefined } } }],
+  ] as const)("reports an incomplete comparison for %s without publishing partial results", async (_label, detail) => {
+    vi.mocked(client.native).mockImplementation(async (name, args) =>
+      name === "local_skills"
+        ? { ok: true, data: { skills: [{ skill_id: "review" }, { skill_id: "second" }] } }
+        : { ok: true, data: args?.skill === "review" ? { provenance: { team: source } } : detail },
+    );
+    render(app());
+    fireEvent.click(screen.getByText("检查本机版本"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("来源信息不完整");
+    expect(screen.getByText("本机状态：尚未检查")).toBeInTheDocument();
+    expect(screen.queryByText(/可更新：/)).not.toBeInTheDocument();
+  });
+
+  it("accepts a confirmed non-team installation", async () => {
+    vi.mocked(client.native).mockImplementation(async (name) => name === "local_skills"
+      ? { ok: true, data: { skills: [{ skill_id: "review" }] } }
+      : { ok: true, data: { provenance: { team: null } } });
+    render(app());
+    fireEvent.click(screen.getByText("检查本机版本"));
+    expect(await screen.findByText("同名技能来自其他来源，未算作此团队技能的安装。")).toBeInTheDocument();
+  });
+
   it("does not inspect discovered skills that have not been imported", async () => {
     vi.mocked(client.native).mockImplementation(async (name, args) => {
       if (name === "local_skills") return {

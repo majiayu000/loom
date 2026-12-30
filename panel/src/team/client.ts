@@ -190,7 +190,12 @@ export async function request<T>(
 export const segment = (value: string) => encodeURIComponent(value);
 export const teamPath = (team: string) => `/v1/teams/${segment(team)}`;
 export function requireSuccess(value: Envelope): Record<string, unknown> {
-  if (!value.ok)
+  if (value?.ok === false)
     throw new Error(value.error?.message ?? "Loom 操作失败，请查看诊断信息。");
-  return value.data ?? {};
+  const data = value?.data;
+  if (value?.ok !== true || value.error != null || !data ||
+      typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("引擎未确认操作结果，请检查操作记录。");
+  }
+  return data;
 }

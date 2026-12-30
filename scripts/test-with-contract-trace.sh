@@ -12,12 +12,16 @@ trap cleanup EXIT
 cd "$repo_root"
 LOOM_TEST_NEXT_ACTION_TRACE="$trace_file" cargo nextest run --no-fail-fast
 
-jq -e -s '
-  length > 0 and
-  all(.[].emitter_id; type == "string") and
-  all(.[].fixture_id; type == "string") and
-  all(.[].payload_type; type == "string") and
-  all(.[]; has("payload"))
+jq -ne '
+  reduce inputs as $record (false;
+    if ($record | type == "object" and
+        (.emitter_id | type == "string") and
+        (.fixture_id | type == "string") and
+        (.payload_type | type == "string") and
+        has("payload"))
+    then true
+    else error("invalid contract trace record")
+    end)
 ' "$trace_file" >/dev/null
 
 LOOM_CONTRACT_TRACE_INPUT="$trace_file" LOOM_CONTRACT_TRACE_EXPECTED_EMITTERS=59 \

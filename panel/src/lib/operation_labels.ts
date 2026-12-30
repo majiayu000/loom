@@ -149,10 +149,8 @@ export function registryOperationStatusLabel(op: RegistryOperationRecord): strin
 }
 
 export function splitOperationSkills(value: string): string[] {
-  return value
-    .split(",")
-    .map((part) => part.trim().replace(/@\S+$/, ""))
-    .filter((part, index, items) => part.length > 0 && items.indexOf(part) === index);
+  const skills = value.split(",").map((part) => part.trim().replace(/@\S+$/, ""));
+  return [...new Set(skills.filter((part) => part.length > 0))];
 }
 
 export function registryOperationSubjectLabel(op: RegistryOperationRecord): string {
@@ -232,7 +230,11 @@ function subjectForActivity(op: Op, descriptor: IntentDescriptor): string {
   const targetSubject = subjectFromTarget(op.target);
   if (descriptor.category === "Target") return targetSubject ?? "";
   if (descriptor.category === "Binding") return subjectFromBinding(op.target) ?? targetSubject ?? "";
-  if (meaningfulField(op.skill) && op.skill !== op.kind) return op.skill;
+  if (meaningfulField(op.skill) && op.skill !== op.kind) {
+    if (!op.skill.includes(",")) return op.skill;
+    const skills = splitOperationSkills(op.skill);
+    if (skills.length) return skills.length > 3 ? `${skills.length} skills` : skills.join(", ");
+  }
   return targetSubject ?? "";
 }
 

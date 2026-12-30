@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { resolveProjectionEdges } from "./projection_edges";
 import type {
   Ownership,
   ProjectionLink,
@@ -225,11 +226,9 @@ export function ProjectionGraph({
   }, [projectionLinks, selectedSkill, selectedTarget, skills, targets]);
 
   const layout = useLayout(mode, visible.skills, visible.targets);
-  const visibleSkillIds = useMemo(() => new Set(visible.skills.map((s) => s.id)), [visible.skills]);
-  const visibleTargetIds = useMemo(() => new Set(visible.targets.map((t) => t.id)), [visible.targets]);
   const visibleProjections = useMemo(
-    () => projections.filter((p) => visibleSkillIds.has(p.skill) && visibleTargetIds.has(p.target)),
-    [projections, visibleSkillIds, visibleTargetIds],
+    () => resolveProjectionEdges(layout.skills, layout.targets, projections),
+    [layout, projections],
   );
 
   const emptyLabel = selectedSkill
@@ -333,7 +332,7 @@ export function ProjectionGraph({
 
 interface ModeProps {
   layout: LayoutResult;
-  projections: ProjectionRecord[];
+  projections: { record: ProjectionRecord; s: SkillNode; t: TargetNode }[];
   selectedSkill: string | null;
   selectedTarget: string | null;
   isHi: (sid: string | null, tid: string | null) => boolean;
@@ -425,10 +424,7 @@ function LoomMode({ layout, projections, selectedSkill, selectedTarget, isHi, on
         );
       })}
 
-      {projections.map((p, i) => {
-        const s = layout.skills.find((x) => x.id === p.skill);
-        const t = layout.targets.find((x) => x.id === p.target);
-        if (!s || !t) return null;
+      {projections.map(({ record: p, s, t }, i) => {
         const hi = isHi(p.skill, p.target);
         const sel = selectedSkill === p.skill || selectedTarget === p.target;
         return (
@@ -452,10 +448,7 @@ function LoomMode({ layout, projections, selectedSkill, selectedTarget, isHi, on
 function ForceMode({ layout, projections, selectedSkill, selectedTarget, isHi, onSelectSkill, onSelectTarget }: ModeProps) {
   return (
     <>
-      {projections.map((p, i) => {
-        const s = layout.skills.find((x) => x.id === p.skill);
-        const t = layout.targets.find((x) => x.id === p.target);
-        if (!s || !t) return null;
+      {projections.map(({ record: p, s, t }, i) => {
         const hi = isHi(p.skill, p.target);
         const mx = (s.x + t.x) / 2;
         const d = `M ${s.x} ${s.y} C ${mx} ${s.y}, ${mx} ${t.y}, ${t.x} ${t.y}`;
@@ -517,10 +510,7 @@ function ForceMode({ layout, projections, selectedSkill, selectedTarget, isHi, o
 function TreeMode({ layout, projections, selectedSkill, selectedTarget, isHi, onSelectSkill, onSelectTarget }: ModeProps) {
   return (
     <>
-      {projections.map((p, i) => {
-        const s = layout.skills.find((x) => x.id === p.skill);
-        const t = layout.targets.find((x) => x.id === p.target);
-        if (!s || !t) return null;
+      {projections.map(({ record: p, s, t }, i) => {
         const hi = isHi(p.skill, p.target);
         const my = (s.y + t.y) / 2;
         const d = `M ${s.x} ${s.y} C ${s.x} ${my}, ${t.x} ${my}, ${t.x} ${t.y}`;

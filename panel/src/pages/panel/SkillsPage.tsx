@@ -431,13 +431,14 @@ function captureBindingsForSkill(
   bindings: Binding[],
   projections: RegistryProjection[],
 ): Binding[] {
-  return bindings.filter(
-    (binding) =>
-      binding.skill === skillName ||
-      projections.some(
-        (projection) => projection.skill_id === skillName && projection.binding_id === binding.id,
-      ),
-  );
+  if (bindings.length === 0) return [];
+  const projectedIds = new Set<string>();
+  for (const projection of projections) {
+    if (projection.skill_id === skillName && projection.binding_id !== undefined) {
+      projectedIds.add(projection.binding_id);
+    }
+  }
+  return bindings.filter((binding) => binding.skill === skillName || projectedIds.has(binding.id));
 }
 
 function formatSkillTags(skill: Skill): string {

@@ -303,6 +303,30 @@ describe("SkillsPage — capture action", () => {
     });
   });
 
+  it("resolves direct and shared capture choices without rescanning projections per binding", () => {
+    let reads = 0;
+    const shared = { ...mockBinding, id: "shared", skill: "another" };
+    const bindings = [
+      shared,
+      ...Array.from({ length: 128 }, (_, i) => ({ ...shared, id: `unrelated-${i}` })),
+      mockBinding,
+    ];
+    const row = (skill: string, binding_id?: string): RegistryProjection => ({
+      instance_id: "fixture", get skill_id() { reads++; return skill; }, binding_id,
+      target_id: "target", materialized_path: "/fixture", method: "copy",
+      last_applied_rev: "abc", health: "healthy",
+    });
+    const projections = [
+      ...Array.from({ length: 256 }, () => row("another", "unrelated-0")),
+      row("my-skill"), row("my-skill", "shared"), row("my-skill", "shared"),
+    ];
+    renderPage({ bindings, projections });
+    const choices = screen.getByRole("combobox", { name: "Capture binding" }) as HTMLSelectElement;
+    expect(Array.from(choices.options, (option) => option.value)).toEqual([shared.id, mockBinding.id]);
+    // Allow multiple React renders and the detail view's own scan, but not one scan per binding.
+    expect(reads).toBeLessThanOrEqual(projections.length * 32);
+  });
+
   it("sends a binding selector for a skill with one projected binding", async () => {
     const onMutation = vi.fn();
     renderPage({ bindings: [mockBinding], onMutation });

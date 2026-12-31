@@ -33,6 +33,10 @@ export function AutomationWorkbench({ execute, readOnly = false, desktop = false
   }
   async function run(preview: boolean) {
     if (busy || readOnly || unavailable || (!preview && action.review && (!reviewed || (action.preview && !previewed)))) return;
+    if (preview) {
+      setReviewed(false);
+      setPreviewed(false);
+    }
     setBusy(true); setError(""); setResult(null); setLastPreview(preview);
     try {
       const response = await execute(requestFor(action, values, preview), root || undefined);

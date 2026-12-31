@@ -21,6 +21,33 @@ describe("AutomationWorkbench", () => {
     expect(screen.getByRole("checkbox")).toBeDisabled();
   });
 
+  it("requires a fresh review when a preview is repeated with unchanged inputs", async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce({ ok: true, data: { revision: "first" } })
+      .mockResolvedValueOnce({ ok: true, data: { revision: "second" } })
+      .mockResolvedValueOnce({ ok: true, data: {} });
+    render(<AutomationWorkbench execute={execute} />);
+    fireEvent.change(screen.getByLabelText("技能或集合名称"), { target: { value: "demo" } });
+    fireEvent.change(screen.getByLabelText("改写要求"), { target: { value: "Clarify" } });
+    const preview = screen.getByRole("button", { name: "预览" });
+    const apply = screen.getByRole("button", { name: "确认执行" });
+    const review = screen.getByRole("checkbox");
+    fireEvent.click(preview);
+    await screen.findByDisplayValue(/"first"/);
+    fireEvent.click(review);
+    expect(apply).toBeEnabled();
+
+    fireEvent.click(preview);
+    await screen.findByDisplayValue(/"second"/);
+    expect(review).not.toBeChecked();
+    expect(apply).toBeDisabled();
+    expect(execute).toHaveBeenCalledTimes(2);
+    fireEvent.click(review);
+    fireEvent.click(apply);
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(3));
+    expect(execute).toHaveBeenLastCalledWith(expect.objectContaining({ dry_run: false }), undefined);
+  });
+
   it("shows failures and never enables execution after a failed preview", async () => {
     const execute = vi.fn().mockResolvedValue({ ok: false, error: { message: "source has changed" } });
     render(<AutomationWorkbench execute={execute} />);

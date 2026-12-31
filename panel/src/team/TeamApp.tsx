@@ -60,6 +60,7 @@ export function TeamApp() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -128,8 +129,9 @@ export function TeamApp() {
             : result.skills,
         );
         setNext(result.next_cursor ?? null);
+        setCatalogError(null);
       } catch (err) {
-        if (current === generation.current) setError(message(err));
+        if (current === generation.current) setCatalogError(message(err) || "无法读取团队目录。");
       } finally {
         if (current === generation.current) setLoading(false);
       }
@@ -142,6 +144,7 @@ export function TeamApp() {
     setSkills([]);
     setDetail((selected) => selected?.team === team ? selected : null);
     setError("");
+    setCatalogError(null);
     setNext(null);
     void loadSkills();
     return () => {
@@ -454,11 +457,16 @@ export function TeamApp() {
                 {loading ? "正在检查…" : "刷新目录 ↻"}
               </button>
             </div>
+            {catalogError !== null && (
+              <div role="alert" className="team-alert">
+                <strong>目录读取失败</strong><span>{catalogError}</span>
+              </div>
+            )}
             {loading && !skills.length ? (
               <div role="status" className="empty-state">
                 正在读取团队技能…
               </div>
-            ) : !skills.length && !error ? (
+            ) : !skills.length && catalogError !== null ? null : !skills.length ? (
               <div className="empty-state">
                 <span className="paper-book" aria-hidden="true"><i /><i /><i /></span>
                 <h2>

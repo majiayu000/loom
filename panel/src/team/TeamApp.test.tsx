@@ -226,13 +226,15 @@ describe("team first-run", () => {
     ).toBeInTheDocument();
     expect(cloud.request).not.toHaveBeenCalled();
   });
-  it("reports a failed catalog request without pretending the team is empty", async () => {
+  it("recovers from a failed catalog read when a refresh confirms an empty team", async () => {
+    let attempts = 0;
     vi.mocked(cloud.request).mockImplementation(async (path) => {
       if (path === "/v1/me/teams")
         return {
           teams: [{ id: "team-a", name: "研发组", owner_user_id: "alice" }],
         };
-      throw new Error("目录服务不可用");
+      if (++attempts === 1) throw new Error("目录服务不可用");
+      return { skills: [] };
     });
     render(<TeamApp />);
     await login();
@@ -242,6 +244,10 @@ describe("team first-run", () => {
     expect(
       screen.queryByText("第一个好方法，由你分享。"),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /刷新目录/ }));
+    expect(await screen.findByText("第一个好方法，由你分享。")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(attempts).toBe(2);
   });
   it("does not show an old team's delayed response after switching teams", async () => {
     let resolveOld: (value: unknown) => void = () => {};

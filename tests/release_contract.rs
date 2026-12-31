@@ -255,19 +255,26 @@ fn installer_fails_closed_on_checksum_mismatch() {
 #[test]
 fn optional_publish_skips_are_visible_in_release_summary() {
     let workflow = include_str!("../.github/workflows/release.yml");
-    for message in [
-        "::warning title=crates.io publish skipped::",
-        "::warning title=Homebrew publish skipped::",
-    ] {
-        assert!(
-            workflow.contains(message),
-            "missing workflow warning: {message}"
-        );
-    }
-    assert!(workflow.matches("GITHUB_STEP_SUMMARY").count() >= 2);
+    assert!(workflow.contains("::warning title=Homebrew publish skipped::"));
+    assert!(workflow.contains("GITHUB_STEP_SUMMARY"));
     assert!(workflow.contains("Do not advertise"));
     assert!(workflow.contains("- name: Smoke public installer"));
     assert!(workflow.contains("scripts/install.sh"));
+}
+
+#[test]
+fn crates_io_publish_uses_trusted_publishing_without_a_stored_token() {
+    let workflow = include_str!("../.github/workflows/release.yml");
+    let job = workflow
+        .split_once("\n  crates-io:\n")
+        .and_then(|(_, rest)| rest.split_once("\n  homebrew-tap:\n"))
+        .map(|(job, _)| job)
+        .expect("crates-io job precedes homebrew-tap");
+    assert!(job.contains("id-token: write"));
+    assert!(job.contains("uses: rust-lang/crates-io-auth-action@v1"));
+    assert!(job.contains("${{ steps.crates-io-auth.outputs.token }}"));
+    assert!(job.contains("cargo publish --locked"));
+    assert!(!workflow.contains("secrets.CARGO_REGISTRY_TOKEN"));
 }
 
 #[test]

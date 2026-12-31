@@ -486,42 +486,42 @@ classification = "executable"
 [[example]]
 id = "agent_usage.full_example"
 surface = "agent_usage"
-line_range = [112, 136]
+line_range = [112, 140]
 classification = "executable"
 [[example]]
 id = "single_skill.quickstart"
 surface = "single_skill_lifecycle"
-line_range = [37, 64]
+line_range = [37, 67]
 classification = "executable"
 [[example]]
 id = "single_skill.author_or_add"
 surface = "single_skill_lifecycle"
-line_range = [69, 76]
+line_range = [72, 79]
 classification = "executable"
 [[example]]
 id = "single_skill.add_name"
 surface = "single_skill_lifecycle"
-line_range = [78, 78]
+line_range = [81, 81]
 classification = "output_example"
 [[example]]
 id = "single_skill.add_examples"
 surface = "single_skill_lifecycle"
-line_range = [80, 83]
+line_range = [83, 86]
 classification = "executable"
 [[example]]
 id = "single_skill.validate"
 surface = "single_skill_lifecycle"
-line_range = [97, 106]
+line_range = [100, 109]
 classification = "executable"
 [[example]]
 id = "single_skill.activate_and_inspect"
 surface = "single_skill_lifecycle"
-line_range = [112, 136]
+line_range = [115, 139]
 classification = "executable"
 [[example]]
 id = "single_skill.evaluate_and_release"
 surface = "single_skill_lifecycle"
-line_range = [144, 182]
+line_range = [147, 185]
 classification = "executable"
 [[example]]
 id = "registry_skill.compatibility"

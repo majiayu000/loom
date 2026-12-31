@@ -112,6 +112,10 @@ loom --json --root "$REGISTRY_ROOT" skill monitor-observed --once
 ## 7. 最小自动化脚本模式
 
 ```bash
+# 作为独立 Bash 脚本运行；重试时复用同一个 REQUEST_ID。
+set -euo pipefail
+: "${ROOT:?请设置 registry 路径}" "${SKILL:?请设置技能名}" "${REQUEST_ID:?请设置并保留本次操作的幂等键}"
+
 # 1) 初始化（首次）
 loom --json --root "$ROOT" workspace init --scan-existing
 loom --json --root "$ROOT" skill monitor-observed --once

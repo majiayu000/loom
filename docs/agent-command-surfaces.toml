@@ -551,12 +551,12 @@ classification = "executable"
 [[example]]
 id = "releasing.archive_smoke"
 surface = "releasing"
-line_range = [94, 98]
+line_range = [95, 99]
 classification = "executable"
 [[example]]
 id = "release_workflow.homebrew_formula"
 surface = "release_workflow"
-line_range = [355, 366]
+line_range = [347, 358]
 classification = "output_example"
 [[example]]
 id = "codex_visibility.inspect"

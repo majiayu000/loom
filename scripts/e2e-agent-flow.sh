@@ -33,49 +33,10 @@ json_field() {
   printf '%s' "$body" | jq -r "$expr"
 }
 
-assert_envelope() {
-  local body="$1"
-  local label="$2"
-  local expected_ok="$3"
-  local ok request_id version
-  ok="$(json_field "$body" '.ok')"
-  request_id="$(json_field "$body" '.request_id')"
-  version="$(json_field "$body" '.version')"
-  if [[ "$ok" != "$expected_ok" ]]; then
-    echo "FAILED [$label]: expected ok=$expected_ok got ok=$ok: $body" >&2
-    exit 1
-  fi
-  if [[ "$request_id" == "null" || -z "$request_id" ]]; then
-    echo "FAILED [$label]: missing request_id: $body" >&2
-    exit 1
-  fi
-  if [[ "$version" == "null" || -z "$version" ]]; then
-    echo "FAILED [$label]: missing version: $body" >&2
-    exit 1
-  fi
-  if [[ "$expected_ok" == "true" ]]; then
-    if [[ "$(json_field "$body" '.error')" != "null" ]]; then
-      echo "FAILED [$label]: successful envelope must keep error:null: $body" >&2
-      exit 1
-    fi
-  else
-    if [[ "$(json_field "$body" '.data | type')" != "object" || "$(json_field "$body" '.data | length')" != "0" ]]; then
-      echo "FAILED [$label]: failed envelope must keep empty data object: $body" >&2
-      exit 1
-    fi
-  fi
-}
+source "$REPO_ROOT/scripts/e2e-envelope.sh"
 
 assert_ok() {
-  local body="$1"
-  local label="$2"
-  local ok
-  assert_envelope "$body" "$label" "true"
-  ok="$(json_field "$body" '.ok')"
-  if [[ "$ok" != "true" ]]; then
-    echo "FAILED [$label]: $(printf '%s' "$body" | jq -c '.error')" >&2
-    exit 1
-  fi
+  assert_envelope "$1" "$2" true
 }
 
 run_json() {

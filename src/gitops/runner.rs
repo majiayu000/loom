@@ -78,11 +78,23 @@ pub(crate) fn run_git_in_dir(
     args: &[&str],
 ) -> Result<String> {
     let output = run_git_allow_failure_in_dir(repo_dir, file_protocol, args)?;
+    checked_text_stdout(output, args)
+}
+
+pub(super) fn checked_text_stdout(output: Output, args: &[&str]) -> Result<String> {
+    let stdout = checked_stdout(output, args)?;
+    Ok(String::from_utf8_lossy(&stdout).trim().to_owned())
+}
+
+pub(super) fn checked_stdout(output: Output, args: &[&str]) -> Result<Vec<u8>> {
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(anyhow!("git {:?} failed: {}", args, stderr));
+        return Err(anyhow!(
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
     }
-    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    Ok(output.stdout)
 }
 
 /// Run a hardened git command in `repo_dir`, returning the raw output even

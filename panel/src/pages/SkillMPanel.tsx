@@ -9,6 +9,7 @@ import {
 } from "react";
 import { usePanelData } from "../lib/api/usePanelData";
 import { api } from "../lib/api/client";
+import type { Health } from "../generated/Health";
 import type { Op, PanelPageKey, Skill, Target } from "../lib/types";
 import { useMutation } from "../lib/useMutation";
 import { MutationBanner } from "../components/panel/MutationBanner";
@@ -571,12 +572,18 @@ function Heatmap({ ops }: { ops: Op[] }) {
 }
 
 function HealthBars({ health, total }: { health: Record<string, number>; total: number }) {
-  const rows = [["healthy", "healthy", "var(--ok)"], ["drift", "drift", "var(--warn)"], ["pending", "pending", "var(--acc3)"]] as const;
+  const colors = {
+    healthy: "var(--ok)",
+    drifted: "var(--warn)",
+    missing: "var(--err)",
+    conflict: "var(--err)",
+    orphaned: "var(--warn)",
+  } satisfies Record<Health, string>;
   return (
     <div className="ov-health">
-      {rows.map(([key, label, color]) => {
+      {Object.entries(colors).map(([key, color]) => {
         const n = health[key] ?? 0;
-        return <div key={key} className="ovh-row"><span className="ovh-label" style={{ color }}>{label}</span><span className="ovh-track"><i style={{ width: `${(n / total) * 100}%`, background: color, boxShadow: n ? `0 0 8px ${color}` : "none" }} /></span><b>{n}</b></div>;
+        return <div key={key} className="ovh-row"><span className="ovh-label" style={{ color }}>{key}</span><span className="ovh-track"><i style={{ width: `${(n / total) * 100}%`, background: color, boxShadow: n ? `0 0 8px ${color}` : "none" }} /></span><b>{n}</b></div>;
       })}
     </div>
   );

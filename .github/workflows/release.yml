@@ -317,38 +317,30 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Skip when crates.io token is not configured
-        if: env.CARGO_REGISTRY_TOKEN == ''
-        shell: bash
-        run: |
-          echo "::warning title=crates.io publish skipped::CARGO_REGISTRY_TOKEN is not configured; this release was not published to crates.io."
-          {
-            echo "### crates.io publish skipped"
-            echo
-            echo "\`CARGO_REGISTRY_TOKEN\` is not configured, so this release is available from GitHub Releases only."
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Checkout
-        if: env.CARGO_REGISTRY_TOKEN != ''
         uses: actions/checkout@v7
 
       - name: Setup Rust
-        if: env.CARGO_REGISTRY_TOKEN != ''
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.0
 
       - name: Setup Bun
-        if: env.CARGO_REGISTRY_TOKEN != ''
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
 
+      - name: Authenticate to crates.io
+        id: crates-io-auth
+        uses: rust-lang/crates-io-auth-action@v1
+
       - name: Publish crate
-        if: env.CARGO_REGISTRY_TOKEN != ''
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
         run: cargo publish --locked
 
   homebrew-tap:

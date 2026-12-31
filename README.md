@@ -63,8 +63,11 @@ install_loom_registry_skill() {
     printf '%s\n' "Refusing to overwrite existing Skill: $target_dir" >&2
     return 1
   fi
-  test -f "$source_dir/SKILL.md"
-  mkdir -p "$(dirname "$target_dir")"
+  if [ ! -f "$source_dir/SKILL.md" ]; then
+    printf '%s\n' "Missing Skill manifest: $source_dir/SKILL.md" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$target_dir")" || return 1
   cp -R "$source_dir" "$target_dir"
 }
 

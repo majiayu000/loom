@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { request, requestOtp, saveConfig, signOut, verifyOtp } from "./client";
+import { request, requestOtp, requireSuccess, saveConfig, signOut, verifyOtp } from "./client";
 
 afterEach(async () => {
   await signOut();
@@ -113,5 +113,29 @@ describe("team cloud trust boundary", () => {
     await expect(requestOtp("alice@example.test")).rejects.toThrow(
       "Email rate limit exceeded",
     );
+  });
+});
+
+describe("native Team Studio command receipts", () => {
+  it.each([
+    ["null", null],
+    ["string status", { ok: "false", data: {} }],
+    ["numeric status", { ok: 1, data: {} }],
+    ["missing data", { ok: true }],
+    ["null data", { ok: true, data: null }],
+    ["array data", { ok: true, data: [] }],
+    ["scalar data", { ok: true, data: 42 }],
+    ["contradictory error", { ok: true, data: {}, error: { message: "failed" } }],
+  ] as const)("rejects %s without confirming a native operation", (_label, value) => {
+    expect(() => requireSuccess(value as unknown as Parameters<typeof requireSuccess>[0]))
+      .toThrow("引擎未确认操作结果");
+  });
+
+  it("preserves successful data and engine errors", () => {
+    const data = { plan_id: "demo" };
+    expect(requireSuccess({ ok: true, data })).toBe(data);
+    expect(requireSuccess({ ok: true, data: {} })).toEqual({});
+    expect(() => requireSuccess({ ok: false, error: { message: "source changed" } }))
+      .toThrow("source changed");
   });
 });

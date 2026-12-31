@@ -105,6 +105,9 @@ export function PublishForm({
           });
         }}
       >
+        {skill && (
+          <p className="subtle">发布版本不会更改技能介绍。如需修改显示名称、用途或使用示例，请在技能详情中选择“编辑介绍”。</p>
+        )}
         <div className="team-form-grid">
           <label>
             标识名称
@@ -122,6 +125,7 @@ export function PublishForm({
             <input
               required
               name="title"
+              readOnly={!!skill}
               defaultValue={skill?.title}
               placeholder="代码审查"
             />
@@ -132,6 +136,7 @@ export function PublishForm({
           <textarea
             required
             name="description"
+            readOnly={!!skill}
             defaultValue={skill?.description}
             rows={2}
           />
@@ -141,6 +146,7 @@ export function PublishForm({
           <textarea
             required
             name="example"
+            readOnly={!!skill}
             defaultValue={skill?.example}
             rows={2}
             placeholder="使用这个 Skill，检查当前分支的修改…"

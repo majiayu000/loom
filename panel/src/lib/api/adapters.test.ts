@@ -158,6 +158,22 @@ describe("api adapters enum handling", () => {
     expect(binding.skillCount).toBe(2);
   });
 
+  it("uses the single rule's explicit target for Project now", () => {
+    const binding = adaptBinding(
+      {
+        binding_id: "binding-1",
+        agent: "claude",
+        profile_id: "default",
+        workspace_matcher: { kind: "path_prefix", value: "/repo" },
+        default_target_id: "target-default",
+        policy_profile: "auto",
+        active: true,
+      },
+      [{ binding_id: "binding-1", skill_id: "writer", target_id: "target-rule", method: "copy", watch_policy: "auto" }],
+    );
+    expect(binding).toMatchObject({ skill: "writer", target: "target-rule", method: "copy" });
+  });
+
   it("keeps a single-rule skill literally named multi projectable", () => {
     const binding = adaptBinding(
       {

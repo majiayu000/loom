@@ -50,12 +50,12 @@ while [ "$#" -gt 0 ]; do
       shift 2
       ;;
     --bin-dir)
-      [ "$#" -ge 2 ] || die "--bin-dir requires a value"
+      [ "$#" -ge 2 ] && [ -n "$2" ] || die "--bin-dir requires a non-empty directory"
       bin_dir="$2"
       shift 2
       ;;
     --data-dir)
-      [ "$#" -ge 2 ] || die "--data-dir requires a value"
+      [ "$#" -ge 2 ] && [ -n "$2" ] || die "--data-dir requires a non-empty directory"
       data_dir="$2"
       shift 2
       ;;

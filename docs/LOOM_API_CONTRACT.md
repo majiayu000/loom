@@ -38,15 +38,15 @@ Read and write responses use the CLI envelope shape:
   "ok": true,
   "cmd": "registry.status",
   "request_id": "req-id",
-  "version": "0.1.3",
+  "version": "<loom-version>",
+  "cli_contract_version": "2.2.0",
   "data": {},
   "error": null,
-  "meta": {
-    "warnings": []
-  }
+  "meta": { "warnings": [] }
 }
 ```
 
+The CLI contract version is independent of the application version.
 Errors use the same top-level shape with `ok: false` and a typed `error.code`.
 `error.next_actions[]` is optional and contains runnable `{cmd, reason}` hints
 when Loom can guide the caller to a recovery command. The field is omitted
@@ -65,15 +65,15 @@ GET /api/v1/registry/status
 GET /api/v1/skills
 GET /api/v1/skills/trash
 GET /api/v1/skills/{skill_name}/diagnose
+GET /api/v1/skills/{skill_name}/inspect
 GET /api/v1/skills/{skill_name}/history
 GET /api/v1/skills/{skill_name}/diff
-
 GET /api/v1/targets
 GET /api/v1/targets/{target_id}
 GET /api/v1/bindings
 GET /api/v1/bindings/{binding_id}
 GET /api/v1/projections
-
+GET /api/v1/telemetry/report
 GET /api/v1/ops
 GET /api/v1/ops/diagnose
 GET /api/v1/ops/pending
@@ -168,7 +168,7 @@ POST /api/v1/orphans/clean
 POST /api/v1/ops/retry
 POST /api/v1/ops/purge
 POST /api/v1/ops/history/repair
-
+POST /api/v1/automation
 POST /api/v1/sync/push
 POST /api/v1/sync/pull
 POST /api/v1/sync/replay
@@ -211,3 +211,14 @@ last phase; retries reuse the original authority tuple.
 recommendation evidence remains `missing` rather than zero-valued. Panel
 Telemetry renders this route directly and must not invent analytics fields that
 are absent from the CLI/API read model.
+
+## 8. Automation Workbench
+
+`POST /api/v1/automation` accepts a tagged `action` request defined in
+[the automation request contract](../src/panel/automation_request.rs).
+It uses an explicit operation allowlist, rejects unknown fields, and does not
+accept an arbitrary command string, global options, or a caller-selected
+registry root. Previewable operations use their typed `dry_run` field.
+The route requires the mutation authorization check even for read-only
+workbench actions; actual execution uses the existing CLI parser and command
+semantics.

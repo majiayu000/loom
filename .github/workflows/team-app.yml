@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its older run. On main the running one finishes
+# and only the newest waits, so stale commits do not hold scarce macOS runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   cloud:
     runs-on: ubuntu-latest
@@ -32,7 +38,9 @@ jobs:
       - run: cargo fmt --manifest-path cloud/Cargo.toml -- --check
       - run: cargo test --manifest-path cloud/Cargo.toml --locked
 
+  # Needs macOS, so it runs on main only; see the matrix note in ci.yml.
   desktop:
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

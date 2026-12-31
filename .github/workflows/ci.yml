@@ -99,7 +99,9 @@ jobs:
 
       - name: TS Bindings Drift Check
         run: |
-          if ! git diff --exit-code panel/src/generated/; then
+          changes="$(git status --porcelain=v1 --untracked-files=all -- panel/src/generated/)"
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
             echo "::error::ts-rs generated bindings are out of date. Run 'cargo test' locally and commit panel/src/generated/ changes."
             exit 1
           fi

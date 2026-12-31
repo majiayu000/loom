@@ -4,6 +4,7 @@ import {
   operationActionLabel,
   operationDetailParts,
   operationStatusLabel,
+  splitOperationSkills,
   operationSubjectLabel,
   registryOperationDetailParts,
   registryOperationSubjectLabel,
@@ -104,7 +105,22 @@ describe("operation labels", () => {
     expect(operationActionLabel("monitor-observed")).toBe("扫描观测目录");
     expect(operationStatusLabel(op.status)).toBe("待处理");
     expect(operationSubjectLabel(op)).toBe("4 个 skill");
+    expect(describeActivityOperation(op).title).toBe("4 skills observed skill import pending");
     expect(operationDetailParts(op)).toContain("target target_codex_home");
+  });
+
+  it("keeps distinct bulk skill names in first-seen order", () => {
+    const op: Op = {
+      id: "op_batch", status: "ok", kind: "skill.monitor_observed",
+      target: "—", method: "—", time: "now", skill: "beta@v1, alpha, beta@v2, ,gamma",
+    };
+    expect(splitOperationSkills(op.skill)).toEqual(["beta", "alpha", "gamma"]);
+    expect(describeActivityOperation(op).title).toBe("beta, alpha, gamma observed skill monitor done");
+    expect(describeActivityOperation({ ...op, skill: "beta@v2" }).title).toBe("beta@v2 observed skill monitor done");
+    const names = Array.from({ length: 2000 }, (_, index) => `skill-${index}`);
+    const batch = [...names, ...names].join(",");
+    expect(splitOperationSkills(batch)).toEqual(names);
+    expect(describeActivityOperation({ ...op, skill: batch }).title).toBe("2000 skills observed skill monitor done");
   });
 
   it("summarizes multi-skill audit history without exposing the raw list", () => {

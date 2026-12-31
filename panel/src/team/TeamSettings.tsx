@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { request, segment, teamPath, type Member, type Team } from "./client";
+import { isDesktop, request, segment, teamPath, type Member, type Team } from "./client";
 import type { Runner } from "./operations";
+
+export function invitationShareValue(token: string, page: string, desktop: boolean) {
+  // Packaged WebView origins are only reachable inside the sender's app.
+  if (desktop) return token;
+  const url = new URL("team.html", page);
+  url.searchParams.set("invite", token);
+  return url.href;
+}
 
 export function invitationToken(value: string) {
   const trimmed = value.trim();
-  if (/^https?:\/\//.test(trimmed)) {
+  if (/^(?:https?:\/\/|tauri:\/\/localhost(?:[/?#]|$))/i.test(trimmed)) {
     const token = new URL(trimmed).searchParams.get("invite");
     if (!token) throw new Error("邀请链接缺少令牌。");
     return token;
@@ -107,11 +115,13 @@ export function TeamSettings({
 }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [invites, setInvites] = useState<
-    { id: string; url: string; email: string }[]
+    { id: string; value: string; email: string }[]
   >([]);
   const [transfer, setTransfer] = useState("");
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [busy, setBusy] = useState(false);
+  const desktop = isDesktop();
+  const inviteKind = desktop ? "令牌" : "链接";
   const owner = team.owner_user_id === userId;
   const act = (fn: () => Promise<void>) =>
     run(async () => {
@@ -187,11 +197,10 @@ export function TeamSettings({
                     method: "POST",
                     body: { email },
                   });
-                  const url = new URL("team.html", window.location.href);
-                  url.searchParams.set("invite", data.invitation.token);
+                  const value = invitationShareValue(data.invitation.token, window.location.href, desktop);
                   setInvites((old) => [
                     ...old,
-                    { id: data.invitation.id, url: url.href, email },
+                    { id: data.invitation.id, value, email },
                   ]);
                 });
               }}
@@ -208,19 +217,19 @@ export function TeamSettings({
               <div key={invite.id}>
                 <p>{invite.email}</p>
                 <label>
-                  一次性邀请链接
-                  <input value={invite.url} readOnly />
+                  一次性邀请{inviteKind}
+                  <input value={invite.value} readOnly />
                 </label>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() =>
                     void act(async () => {
-                      await navigator.clipboard.writeText(invite.url);
+                      await navigator.clipboard.writeText(invite.value);
                     })
                   }
                 >
-                  复制邀请链接
+                  复制邀请{inviteKind}
                 </button>
                 <button
                   type="button"
@@ -242,7 +251,7 @@ export function TeamSettings({
               </div>
             ))}
             <p className="subtle">
-              这里只显示本次页面创建的邀请。请自行发送链接给同事。
+              这里只显示本次页面创建的邀请。请将邀请{inviteKind}发给同事。
             </p>
             <h3>转交团队所有权</h3>
             <label>

@@ -19,6 +19,25 @@ interface Installed {
   } | null;
 }
 
+function installedTeam(detail: Record<string, unknown>): Installed["team"] {
+  const provenance = detail.provenance;
+  if (provenance && typeof provenance === "object" && "team" in provenance) {
+    const team = provenance.team;
+    if (team === null) return null;
+    if (team && typeof team === "object") {
+      const { service_origin, team_id, skill_id, version_id, requested_ref } = team as Record<string, unknown>;
+      if (typeof service_origin === "string" && service_origin.trim() &&
+          typeof team_id === "string" && team_id.trim() &&
+          typeof skill_id === "string" && skill_id.trim() &&
+          typeof version_id === "string" && version_id.trim() &&
+          typeof requested_ref === "string" && requested_ref.trim()) {
+        return { service_origin, team_id, skill_id, version_id, requested_ref };
+      }
+    }
+  }
+  throw new Error("本机技能的来源信息不完整");
+}
+
 function configuredServiceOrigin(value: string): string | null {
   try {
     const url = new URL(value);
@@ -86,10 +105,7 @@ export function Updates({
             }),
           );
           if (current !== generation.current) return;
-          const provenance = detail.provenance as
-            | { team?: Installed["team"] }
-            | undefined;
-          found.push({ name: row.skill_id, team: provenance?.team ?? null });
+          found.push({ name: row.skill_id, team: installedTeam(detail) });
         }
         setInstalled(found);
         setProgress("");

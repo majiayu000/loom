@@ -401,43 +401,36 @@ pub(super) async fn registry_skill_diff(
     });
 
     let mut stdout_buf = Vec::with_capacity(64 * 1024);
-    if let Some(stdout) = child.stdout.take()
+    let failure = if let Some(stdout) = child.stdout.take()
         && let Err(e) = stdout
             .take(MAX_DIFF_BYTES as u64 + 1)
             .read_to_end(&mut stdout_buf)
             .await
     {
-        let _ = child.kill().await;
-        let _ = child.wait().await;
-        if let Some(handle) = stderr_handle {
-            let _ = handle.await;
-        }
-        return (
+        Some((
             StatusCode::INTERNAL_SERVER_ERROR,
-            registry_error(CMD, "GIT_DIFF_FAILED", format!("reading git output: {e}")),
-        );
-    }
+            format!("reading git output: {e}"),
+        ))
+    } else if stdout_buf.len() > MAX_DIFF_BYTES {
+        Some((
+            StatusCode::BAD_REQUEST,
+            format!("diff exceeds {MAX_DIFF_BYTES} bytes; narrow the revision range"),
+        ))
+    } else {
+        None
+    };
 
-    if stdout_buf.len() > MAX_DIFF_BYTES {
+    if failure.is_some() {
         let _ = child.kill().await;
         let _ = child.wait().await;
-        if let Some(handle) = stderr_handle {
-            let _ = handle.await;
-        }
-        return (
-            StatusCode::BAD_REQUEST,
-            registry_error(
-                CMD,
-                "GIT_DIFF_FAILED",
-                format!("diff exceeds {MAX_DIFF_BYTES} bytes; narrow the revision range"),
-            ),
-        );
     }
-
     let stderr_bytes = match stderr_handle {
         Some(h) => h.await.unwrap_or_default(),
         None => Vec::new(),
     };
+    if let Some((status, message)) = failure {
+        return (status, registry_error(CMD, "GIT_DIFF_FAILED", message));
+    }
     let status = match child.wait().await {
         Ok(s) => s,
         Err(e) => {

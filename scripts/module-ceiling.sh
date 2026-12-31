@@ -66,6 +66,12 @@ is_test_or_generated() {
   esac
 }
 
+# Compare canonical unsigned decimals without Bash's octal parsing or overflow.
+decimal_above() {
+  local LC_ALL=C
+  (( ${#1} > ${#2} )) || { (( ${#1} == ${#2} )) && [[ $1 > $2 ]]; }
+}
+
 find_allow_index() {
   local wanted="$1"
   local i
@@ -109,7 +115,11 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     error "allowlist:$line_number test/generated path cannot be allowlisted: $path"
     continue
   fi
-  if [[ ! "$baseline" =~ ^[0-9]+$ ]] || (( baseline <= hard_limit )); then
+  # The allowlist is a decimal text format. Normalize padding once on input.
+  if [[ "$baseline" =~ ^0+([1-9][0-9]*)$ ]]; then
+    baseline="${BASH_REMATCH[1]}"
+  fi
+  if [[ ! "$baseline" =~ ^[1-9][0-9]*$ ]] || ! decimal_above "$baseline" "$hard_limit"; then
     error "allowlist:$line_number baseline must be an integer above $hard_limit: $baseline"
     continue
   fi
@@ -161,9 +171,9 @@ else
       issue_ref="${allow_issues[$allow_index]}"
       if (( lines <= hard_limit )); then
         error "$relative_path $lines $hard_limit stale-allowlist baseline=$baseline issue=$issue_ref"
-      elif (( lines > baseline )); then
+      elif decimal_above "$lines" "$baseline"; then
         error "$relative_path $lines $hard_limit baseline-growth=$baseline issue=$issue_ref"
-      elif (( lines < baseline )); then
+      elif [[ "$lines" != "$baseline" ]]; then
         error "$relative_path $lines $hard_limit baseline-decrease=$baseline update-required issue=$issue_ref"
       else
         echo "ALLOWLIST $relative_path $lines $hard_limit baseline=$baseline issue=$issue_ref"

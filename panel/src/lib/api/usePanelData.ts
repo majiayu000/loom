@@ -335,6 +335,8 @@ export function usePanelData(): PanelLiveData {
       if (controller.signal.aborted || generation !== generationRef.current) return;
       const message = err instanceof ApiError ? err.message : err instanceof Error ? err.message : String(err);
       setState((cur) => markFailure(cur, message, apiReachable));
+    } finally {
+      if (controllerRef.current === controller) controllerRef.current = null;
     }
   }, [markFailure, markSuccess]);
 
@@ -342,7 +344,7 @@ export function usePanelData(): PanelLiveData {
     setState((cur) => markLoading(cur));
     runFetch();
     const pollWhenVisible = () => {
-      if (shouldPollPanelData(document.visibilityState)) runFetch();
+      if (shouldPollPanelData(document.visibilityState) && !controllerRef.current) runFetch();
     };
     const id = window.setInterval(pollWhenVisible, POLL_MS);
     document.addEventListener("visibilitychange", pollWhenVisible);

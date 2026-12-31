@@ -44,5 +44,17 @@
       "items": { "type": "string", "minLength": 1 }
     }
   },
+  "if": {
+    "properties": {
+      "capabilities": {
+        "required": ["automatic_discovery"],
+        "properties": { "automatic_discovery": { "const": true } }
+      }
+    }
+  },
+  "then": {
+    "required": ["default_skill_dirs"],
+    "properties": { "default_skill_dirs": { "minItems": 1 } }
+  },
   "additionalProperties": false
 }

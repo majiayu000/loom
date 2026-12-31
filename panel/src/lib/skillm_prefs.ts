@@ -38,5 +38,7 @@ function isDensity(value: unknown): value is SkillMDensity {
 }
 
 function isAccent(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length === 3 && value.every((color) => typeof color === "string" && color.length > 0);
+  // The panel stores literal hex colors, not CSS expressions or palette names.
+  return Array.isArray(value) && value.length === 3 &&
+    value.every((color) => typeof color === "string" && /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color));
 }

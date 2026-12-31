@@ -521,7 +521,7 @@ classification = "executable"
 [[example]]
 id = "single_skill.evaluate_and_release"
 surface = "single_skill_lifecycle"
-line_range = [144, 173]
+line_range = [144, 182]
 classification = "executable"
 [[example]]
 id = "registry_skill.compatibility"
@@ -551,7 +551,7 @@ classification = "executable"
 [[example]]
 id = "releasing.archive_smoke"
 surface = "releasing"
-line_range = [101, 105]
+line_range = [94, 98]
 classification = "executable"
 [[example]]
 id = "release_workflow.homebrew_formula"

@@ -19,6 +19,17 @@ interface Installed {
   } | null;
 }
 
+function configuredServiceOrigin(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    const allowed = url.protocol === "https:" || (url.protocol === "http:" && local);
+    return allowed && url.href === `${url.origin}/` ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Updates({
   team,
   origin,
@@ -92,6 +103,8 @@ export function Updates({
       }
     });
 
+  // The desktop installer persists the response URL's canonical origin.
+  const serviceOrigin = configuredServiceOrigin(origin);
   return (
     <section className="update-comparison" aria-label="本机版本对比">
       <div className="team-card">
@@ -129,8 +142,7 @@ export function Updates({
         const matches =
           installed?.filter(
             (row) =>
-              row.team?.service_origin.replace(/\/$/, "") ===
-                origin.replace(/\/$/, "") &&
+              row.team?.service_origin.replace(/\/$/, "") === serviceOrigin &&
               row.team.team_id === team &&
               row.team.skill_id === skill.id,
           ) ?? [];

@@ -32,7 +32,7 @@ pub(crate) fn parse_skill_frontmatter(entrypoint: &Path) -> Result<FrontmatterPa
     let mut yaml = String::new();
     let mut closed = false;
     for line in lines {
-        if line.trim() == "---" {
+        if line.trim_end() == "---" {
             closed = true;
             break;
         }

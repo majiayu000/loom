@@ -55,7 +55,7 @@ const Workspace = () => (
   <>
     <C># Inspect current workspace</C>
     {"\n"}
-    <Prompt /> loom workspace status <F>--json</F> | jq '.targets | length'{"\n"}
+    <Prompt /> loom workspace status <F>--json</F> | jq -e '.data.registered_targets.count'{"\n"}
     TARGET_COUNT{"\n\n"}
     <C># Doctor: inspect drift + projection health</C>
     {"\n"}

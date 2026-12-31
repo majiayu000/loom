@@ -253,8 +253,8 @@ def collect_manifest_chunk(key):
     if not isinstance(chunk, dict) or not isinstance(chunk.get("file"), str):
         raise SystemExit(f"invalid Vite manifest chunk: {key}")
     payload_paths.add(chunk["file"])
-    for css in chunk.get("css", []):
-        payload_paths.add(css)
+    for path in [*chunk.get("css", []), *chunk.get("assets", [])]:
+        payload_paths.add(path)
     for imported in [*chunk.get("imports", []), *chunk.get("dynamicImports", [])]:
         collect_manifest_chunk(imported)
 

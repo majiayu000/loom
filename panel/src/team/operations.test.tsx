@@ -82,7 +82,7 @@ describe("native team workflows", () => {
       { target: { value: "/tmp/registry" } },
     );
     fireEvent.click(screen.getByText("读取本机技能"));
-    expect(await screen.findByText(/尚未导入当前仓库/)).toBeInTheDocument();
+    expect(await screen.findByText("仓库源文件缺失")).toBeInTheDocument();
     expect(screen.getByText("预览目录导入")).toBeDisabled();
     fireEvent.click(screen.getByText("选择技能目录"));
     await waitFor(() =>
@@ -263,6 +263,40 @@ describe("native team workflows", () => {
       }),
     );
   });
+  it.each(["deps_skill", "visibility_skill", "apply_activate"])(
+    "clears prior activation evidence while %s is pending and after it fails",
+    async (pendingCommand) => {
+      let block = false;
+      let release!: (value: unknown) => void;
+      const pending = new Promise((resolve) => { release = resolve; });
+      vi.mocked(client.native).mockImplementation(async (name) => {
+        if (block && name === pendingCommand) return pending;
+        if (name === "choose_directory") return "/tmp/project";
+        if (name === "deps_skill") return { ok: true, data: { ready: true } };
+        if (name === "visibility_skill") return { ok: true, data: { visible: true } };
+        return { ok: true, data: {} };
+      });
+      render(<Activation skill="review" root="/tmp/registry" run={run} />);
+      fireEvent.click(screen.getByText("选择项目"));
+      const preview = screen.getByText("预览激活");
+      await waitFor(() => expect(preview).toBeEnabled());
+      fireEvent.click(preview);
+      const apply = await screen.findByText("确认激活到项目");
+      const check = screen.getByText("检查依赖与可见性");
+      fireEvent.click(check);
+      expect(await screen.findByText(/文件配置检查通过/)).toBeInTheDocument();
+      block = true;
+      fireEvent.click(pendingCommand === "apply_activate" ? apply : check);
+      await waitFor(() => expect(check).toBeDisabled());
+      expect(screen.queryByText("检查结果")).not.toBeInTheDocument();
+      release({ ok: false, error: { message: "recheck failed" } });
+      await waitFor(() => expect(check).toBeEnabled());
+      expect(screen.queryByText("检查结果")).not.toBeInTheDocument();
+      block = false;
+      fireEvent.click(check);
+      expect(await screen.findByText(/文件配置检查通过/)).toBeInTheDocument();
+    },
+  );
   it("does not claim activation succeeded after engine failure", async () => {
     vi.mocked(client.native).mockImplementation(async (name) =>
       name === "choose_directory"

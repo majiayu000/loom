@@ -78,3 +78,13 @@ it("searches the whole registry and resets pagination when changing status", () 
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
   expect(screen.getByText("skill-0")).toBeInTheDocument();
 });
+
+it("reports a missing registry source without inventing agent discovery", () => {
+  const skills = [{ skill_id: "rule-only", source_status: "missing", sources: ["rule"] }];
+  render(<LocalSkillList skills={skills} busy={false} onSelect={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "缺少源文件1" }));
+  expect(screen.getByText("rule-only")).toBeInTheDocument();
+  expect(screen.getByText("仓库源文件缺失")).toBeInTheDocument();
+  expect(screen.getByText("当前仓库没有此技能的源文件。")).toBeInTheDocument();
+  expect(screen.queryByText(/在 Agent 中发现/)).not.toBeInTheDocument();
+});

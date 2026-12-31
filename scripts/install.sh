@@ -69,6 +69,10 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
+if [ -d "${bin_dir}/loom" ]; then
+  die "binary destination is a directory: ${bin_dir}/loom"
+fi
+
 need_command curl
 need_command install
 need_command tar

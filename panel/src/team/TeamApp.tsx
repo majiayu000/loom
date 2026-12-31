@@ -51,7 +51,8 @@ export function TeamApp() {
   const [team, setTeam] = useState("");
   const [skills, setSkills] = useState<Skill[]>([]);
   const [next, setNext] = useState<string | null>(null);
-  const [detail, setDetail] = useState<Skill | null>(null);
+  const [detailSelection, setDetail] = useState<{ team: string; skill: Skill } | null>(null);
+  const detail = detailSelection?.team === team ? detailSelection.skill : null;
   const [detailRoot, setDetailRoot] = useState("");
   const [detailName, setDetailName] = useState<string | undefined>();
   const [search, setSearch] = useState("");
@@ -139,19 +140,19 @@ export function TeamApp() {
   useEffect(() => {
     generation.current++;
     setSkills([]);
-    setDetail(null);
+    setDetail((selected) => selected?.team === team ? selected : null);
     setError("");
     setNext(null);
     void loadSkills();
     return () => {
       generation.current++;
     };
-  }, [loadSkills]);
+  }, [loadSkills, team]);
 
   const selectSkill = (skill: Skill) => {
     setDetailRoot("");
     setDetailName(undefined);
-    setDetail(skill);
+    setDetail({ team, skill });
   };
 
   const logout = () =>
@@ -484,7 +485,7 @@ export function TeamApp() {
                 open={(skill, root, localName) => {
                   setDetailRoot(root);
                   setDetailName(localName);
-                  setDetail(skill);
+                  setDetail({ team, skill });
                 }}
               />
             ) : (

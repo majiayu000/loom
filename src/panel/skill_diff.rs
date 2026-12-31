@@ -67,8 +67,8 @@ fn resolve_rev(root: &std::path::Path, rev: &str) -> Option<String> {
 /// Returns the b-side so rename diffs report the new filename.
 fn parse_diff_git_path(line: &str) -> Option<String> {
     let rest = line.strip_prefix("diff --git ")?;
-    if rest.starts_with('"') {
-        // Quoted form: skip the a-side quoted string, then decode the b-side.
+    let after_a = if rest.starts_with('"') {
+        // Skip the quoted a-side. Git quotes each path independently.
         let bytes = rest.as_bytes();
         let mut i = 1; // skip opening quote of a-side
         while i < bytes.len() {
@@ -86,8 +86,12 @@ fn parse_diff_git_path(line: &str) -> Option<String> {
                 i += 1;
             }
         }
-        // After a-side, expect ` "b/..."`.
-        let after_a = &rest[i..];
+        Some(&rest[i..])
+    } else {
+        // A literal quote cannot occur in an unquoted a-side.
+        rest.find(" \"b/").map(|i| &rest[i..])
+    };
+    if let Some(after_a) = after_a {
         if after_a.starts_with(" \"") {
             let b_bytes = after_a.as_bytes();
             let mut j = 2; // skip ` "`
@@ -397,43 +401,36 @@ pub(super) async fn registry_skill_diff(
     });
 
     let mut stdout_buf = Vec::with_capacity(64 * 1024);
-    if let Some(stdout) = child.stdout.take()
+    let failure = if let Some(stdout) = child.stdout.take()
         && let Err(e) = stdout
             .take(MAX_DIFF_BYTES as u64 + 1)
             .read_to_end(&mut stdout_buf)
             .await
     {
-        let _ = child.kill().await;
-        let _ = child.wait().await;
-        if let Some(handle) = stderr_handle {
-            let _ = handle.await;
-        }
-        return (
+        Some((
             StatusCode::INTERNAL_SERVER_ERROR,
-            registry_error(CMD, "GIT_DIFF_FAILED", format!("reading git output: {e}")),
-        );
-    }
+            format!("reading git output: {e}"),
+        ))
+    } else if stdout_buf.len() > MAX_DIFF_BYTES {
+        Some((
+            StatusCode::BAD_REQUEST,
+            format!("diff exceeds {MAX_DIFF_BYTES} bytes; narrow the revision range"),
+        ))
+    } else {
+        None
+    };
 
-    if stdout_buf.len() > MAX_DIFF_BYTES {
+    if failure.is_some() {
         let _ = child.kill().await;
         let _ = child.wait().await;
-        if let Some(handle) = stderr_handle {
-            let _ = handle.await;
-        }
-        return (
-            StatusCode::BAD_REQUEST,
-            registry_error(
-                CMD,
-                "GIT_DIFF_FAILED",
-                format!("diff exceeds {MAX_DIFF_BYTES} bytes; narrow the revision range"),
-            ),
-        );
     }
-
     let stderr_bytes = match stderr_handle {
         Some(h) => h.await.unwrap_or_default(),
         None => Vec::new(),
     };
+    if let Some((status, message)) = failure {
+        return (status, registry_error(CMD, "GIT_DIFF_FAILED", message));
+    }
     let status = match child.wait().await {
         Ok(s) => s,
         Err(e) => {

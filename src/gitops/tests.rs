@@ -803,3 +803,24 @@ fn origin_url_validation_uses_instead_of_expanded_effective_url() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn noop_history_repair_reports_the_snapshot_on_the_unchanged_branch() {
+    let (ctx, dir) = fresh_repo("noop-history-snapshot");
+    append_history_audit_event(&ctx, "fixture", serde_json::json!({}), "fixture")
+        .expect("seed history");
+    git_ok(&dir, &["checkout", "-q", HISTORY_BRANCH]);
+    git_ok(&dir, &["rm", "--", HISTORY_SNAPSHOT_FILE]);
+    git_ok(&dir, &["commit", "-qm", "retain only history segments"]);
+    git_ok(&dir, &["checkout", "-q", "main"]);
+    let original = git_ok(&dir, &["rev-parse", HISTORY_BRANCH]);
+
+    let report = repair_history_branch(&ctx, HistoryRepairStrategy::Local).expect("repair");
+    assert_eq!(report.result, "noop");
+    assert!(report.commit.is_none());
+    assert_eq!(git_ok(&dir, &["rev-parse", HISTORY_BRANCH]), original);
+    let status = history_status(&ctx).expect("status");
+    assert!(!status.local_snapshot);
+    assert_eq!(report.local_snapshot, status.local_snapshot);
+    fs::remove_dir_all(&dir).expect("remove test repository");
+}

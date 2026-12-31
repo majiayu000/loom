@@ -29,6 +29,20 @@ describe("answerAsk", () => {
     expect(answer.text).toMatch(/登录后/);
   });
 
+  it("opens an exact title even when it contains a help keyword", () => {
+    const release = { ...review, title: "发布检查清单" };
+    expect(answerAsk("  发布检查清单 ", [release], true).skills).toEqual([release]);
+    expect(answerAsk("怎么发布技能", [release], true).skills).toBeUndefined();
+    expect(answerAsk("发布检查清单", [release], false).skills).toBeUndefined();
+  });
+
+  it("keeps an exact slug ahead of earlier description matches", () => {
+    const others = Array.from({ length: 7 }, (_, i) => ({
+      ...review, id: `other-${i}`, slug: `other-${i}`, description: "review",
+    }));
+    expect(answerAsk(" ReVieW ", [...others, review], true).skills).toEqual([review]);
+  });
+
   it("returns matching skills from the current catalog", () => {
     const answer = answerAsk("审查", [review], true);
     expect(answer.skills).toEqual([review]);

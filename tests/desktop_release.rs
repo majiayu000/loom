@@ -279,3 +279,66 @@ fn tag_movement_during_build_blocks_publication() {
         assert!(published.is_empty());
     }
 }
+
+#[test]
+fn cli_assets_publish_whether_or_not_desktop_created_the_release() {
+    let workflow = YamlLoader::load_from_str(include_str!("../.github/workflows/release.yml"))
+        .expect("release workflow YAML");
+    let script = workflow[0]["jobs"]["github-release"]["steps"]
+        .as_vec()
+        .expect("github-release steps")
+        .iter()
+        .find(|step| step["name"].as_str() == Some("Publish GitHub release"))
+        .and_then(|step| step["run"].as_str())
+        .expect("publish script")
+        .to_string();
+
+    for (view_status, expected) in [
+        (
+            "0",
+            "release upload v0.3.0 release-assets/a.tar.gz release-assets/b.tar.gz \
+             release-assets/SHA256SUMS --repo fixture/loom --clobber",
+        ),
+        (
+            "1",
+            "release create v0.3.0 release-assets/a.tar.gz release-assets/b.tar.gz \
+             release-assets/SHA256SUMS --repo fixture/loom --verify-tag \
+             --title Loom v0.3.0 --notes Release v0.3.0.",
+        ),
+    ] {
+        let fixture = TestDir::new("cli-release-publish");
+        for asset in ["a.tar.gz", "b.tar.gz", "SHA256SUMS"] {
+            write_file(&fixture.path().join("release-assets").join(asset), asset);
+        }
+        let fake_bin = fixture.path().join("bin");
+        let gh = fake_bin.join("gh");
+        write_file(
+            &gh,
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GH_CALLS\"\nif [ \"$2\" = view ]; then exit \"$VIEW_STATUS\"; fi\n",
+        );
+        fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).expect("executable gh");
+        let calls_path = fixture.path().join("gh-calls");
+        let output = Command::new("bash")
+            .args(["-c", &script])
+            .current_dir(fixture.path())
+            .env(
+                "PATH",
+                format!(
+                    "{}:{}",
+                    fake_bin.display(),
+                    std::env::var("PATH").expect("PATH")
+                ),
+            )
+            .env("GITHUB_REF_NAME", "v0.3.0")
+            .env("GITHUB_REPOSITORY", "fixture/loom")
+            .env("GH_CALLS", &calls_path)
+            .env("VIEW_STATUS", view_status)
+            .output()
+            .expect("run publish step");
+        assert!(output.status.success(), "publish failed: {output:?}");
+        assert_eq!(
+            fs::read_to_string(&calls_path).expect("gh calls"),
+            format!("release view v0.3.0 --repo fixture/loom\n{expected}\n")
+        );
+    }
+}

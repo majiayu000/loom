@@ -41,6 +41,20 @@ if (result.returncode != -signal.SIGABRT
         or len(frames) < 2):
     sys.exit(f"release crash backtrace missing or probe failed: {result.stderr}")
 print(f"release crash backtrace: {len(frames)} frames")
+
+# README and docs/RELEASING.md promise this glibc. The build runner image can
+# raise it silently, and the smoke tests run on that same image.
+max_glibc = (2, 39)
+required = max(
+    (int(major), int(minor))
+    for major, minor in re.findall(rb"GLIBC_(\d+)\.(\d+)", Path(sys.argv[1]).read_bytes())
+)
+if required > max_glibc:
+    sys.exit(
+        f"release binary requires glibc {required[0]}.{required[1]}; "
+        f"documented maximum is {max_glibc[0]}.{max_glibc[1]}"
+    )
+print(f"release binary requires glibc {required[0]}.{required[1]}")
 PY
 fi
 

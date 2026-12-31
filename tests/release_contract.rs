@@ -662,6 +662,71 @@ fn homebrew_tap_diff_error_fails_before_pr_lookup() {
 }
 
 #[test]
+fn release_bundle_rejects_extra_path_collisions() {
+    for (first, second, name) in [
+        ("first/README.md", Some("second/README.md"), "README.md"),
+        (
+            "first/contract-manifest.json",
+            None,
+            "contract-manifest.json",
+        ),
+        ("first/loom", None, "loom"),
+        ("first/contracts", None, "contracts"),
+    ] {
+        let fixture = Fixture::new("release-contract-extra-collision");
+        let first = fixture.root.path().join(first);
+        write_file(&first, "first extra\n");
+        let mut command = publish_command(&fixture);
+        command.arg("--extra").arg(&first);
+        if let Some(second) = second {
+            let second = fixture.root.path().join(second);
+            write_file(&second, "second extra\n");
+            command.arg("--extra").arg(&second);
+        }
+
+        let output = command.output().expect("publish with extra collision");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "accepted collision: {name}");
+        assert!(
+            stderr.contains(&format!("duplicate release bundle entry: {name}")),
+            "{stderr}"
+        );
+        assert!(!fixture.output.exists());
+    }
+}
+
+#[test]
+fn release_bundle_accepts_distinct_extra_names() {
+    let fixture = Fixture::new("release-contract-distinct-extras");
+    let readme = fixture.root.path().join("first/README.md");
+    let license = fixture.root.path().join("second/LICENSE");
+    write_file(&readme, "first extra\n");
+    write_file(&license, "second extra\n");
+
+    let output = publish_command(&fixture)
+        .arg("--extra")
+        .arg(&readme)
+        .arg("--extra")
+        .arg(&license)
+        .output()
+        .expect("publish with distinct extras");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(fixture.verify().status.success());
+    assert_eq!(
+        fs::read_to_string(fixture.output.join("README.md")).expect("published README"),
+        "first extra\n"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.output.join("LICENSE")).expect("published LICENSE"),
+        "second extra\n"
+    );
+}
+
+#[test]
 fn release_manifest_is_atomic_and_untracked() {
     let fixture = Fixture::new("release-contract-atomic");
     let source_before = fs::read(&fixture.inventory).expect("source inventory");

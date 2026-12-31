@@ -5,10 +5,24 @@ archives, checksums, and provenance details on GitHub Releases.
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-31
+
+### Upgrade notes
+
+- `backup restore` now requires a destination that does not exist. An existing directory is rejected even when it is empty, and `--force-empty-root` no longer overrides this.
+- Usage totals can drop, because inventory sweeps are no longer counted as invocations. Events imported by earlier versions report origin `unknown`; purge and re-ingest them to classify them.
+- Telemetry CSV exports have two new trailing columns, `turn_hash` and `origin`.
+
 ### Added
 
 - CLI contract 2.2.0: imported telemetry events (schema 4) record whether the session was interactive or automated (`claude -p`, Agent SDK hosts, `codex exec`) and a hashed turn id. `telemetry report` and `skill stats` accept `--origin interactive|automated|unknown`.
 - Telemetry usage excludes inventory sweeps: an agent turn that loads eight or more distinct skills is reported as `audit_sweep_reads_excluded` instead of invocations.
+- Panel history records link to the skill, binding, or target they changed, and the command palette offers binding and write actions.
+
+### Changed
+
+- The crate is published to crates.io through trusted publishing. Versions 0.1.1 to 0.2.0 were released on GitHub only.
+- Desktop and cloud dependencies are updated for RustSec advisories, including `rustls`, `rustls-webpki`, `quinn-proto`, `cookie`, and `url`.
 
 ### Fixed
 
@@ -16,6 +30,15 @@ archives, checksums, and provenance details on GitHub Releases.
 - Backup restore preserves files written concurrently to the destination and uses atomic activation without overwriting an existing path.
 - Trash restore and purge retain recovery backups and report their paths when payload rollback fails.
 - Backup restore now restores optional target cache data included by `--include-target-cache`.
+- Skill sources that name a Git branch resolve to that branch before checkout.
+- Skill history shows release tags and uses the committer date; the skill inventory no longer lists skillset bundle releases as skills.
+- Rollback previews and skill diffs show tracked and renamed paths with special characters correctly.
+- Skill lint keeps indented `---` lines inside YAML block scalars.
+- Skill evaluation is recorded as failed when trigger cleanup fails.
+- Durable use plans report the requested scope consistently, and history repair reports whether a snapshot exists when it changes nothing.
+- The Panel groups the activity heatmap by local date, shows current evaluation status and stale evidence in skill details, opens the skill selected in the overview ranking, and requires an available target when adding a binding.
+- Team Studio prefers exact skill names in Ask, keeps the selected skill open across navigation, opens a workspace after creating it, validates publish slugs, clears stale activation evidence, and matches installed skills by canonical origin.
+- The installer refuses to run when the binary destination is a directory.
 
 ## [0.2.0] - 2026-09-22
 
@@ -250,6 +273,7 @@ archives, checksums, and provenance details on GitHub Releases.
 
 - Initial public release archives for Loom.
 
+[0.3.0]: https://github.com/majiayu000/loom/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/majiayu000/loom/compare/v0.1.9...v0.2.0
 [0.1.9]: https://github.com/majiayu000/loom/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/majiayu000/loom/compare/v0.1.7...v0.1.8

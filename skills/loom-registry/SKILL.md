@@ -107,4 +107,4 @@ After a change:
 3. State any restart or new-session requirement for agent discovery; file presence alone does not prove the current session loaded a Skill.
 4. Do not report success from a dry-run or plan response.
 
-For the full JSON/error contract, read [`docs/AGENT_USAGE.md`](../../docs/AGENT_USAGE.md). For creation, activation, evaluation, history, and rollback details, read [`docs/SINGLE_SKILL_LIFECYCLE.md`](../../docs/SINGLE_SKILL_LIFECYCLE.md).
+For the full JSON/error contract, read [`docs/AGENT_USAGE.md`](https://github.com/majiayu000/loom/blob/main/docs/AGENT_USAGE.md). For creation, activation, evaluation, history, and rollback details, read [`docs/SINGLE_SKILL_LIFECYCLE.md`](https://github.com/majiayu000/loom/blob/main/docs/SINGLE_SKILL_LIFECYCLE.md). These links show `main`; for a released CLI, select the tag matching `loom --version`.

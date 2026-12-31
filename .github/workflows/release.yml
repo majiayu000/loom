@@ -275,13 +275,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" \
-            release-assets/*.tar.gz \
-            release-assets/SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --title "Loom ${GITHUB_REF_NAME}" \
-            --notes "Release ${GITHUB_REF_NAME}."
+          # Desktop Release runs on the same tag and usually creates the release first.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+            gh release upload "$GITHUB_REF_NAME" \
+              release-assets/*.tar.gz \
+              release-assets/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              release-assets/*.tar.gz \
+              release-assets/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "Loom ${GITHUB_REF_NAME}" \
+              --notes "Release ${GITHUB_REF_NAME}."
+          fi
 
   distribution-readiness:
     needs: github-release

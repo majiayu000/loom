@@ -4,7 +4,7 @@ use anyhow::{Result, anyhow};
 
 use crate::state::AppContext;
 
-use super::{run_git, run_git_allow_failure};
+use super::{diff_reports_changes, run_git, run_git_allow_failure, runner::checked_stdout};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DiffShortStat {
@@ -15,19 +15,7 @@ pub struct DiffShortStat {
 
 pub fn diff_has_changes_from_ref(ctx: &AppContext, reference: &str, path: &Path) -> Result<bool> {
     let path_str = path.to_string_lossy();
-    let output = run_git_allow_failure(ctx, &["diff", "--quiet", reference, "--", &path_str])?;
-    if output.status.success() {
-        return Ok(false);
-    }
-    if output.status.code() == Some(1) {
-        return Ok(true);
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    Err(anyhow!(
-        "git {:?} failed: {}",
-        ["diff", "--quiet", reference, "--", &path_str],
-        stderr
-    ))
+    diff_reports_changes(ctx, &["diff", "--quiet", reference, "--", &path_str])
 }
 
 pub fn diff_shortstat_from_ref(
@@ -47,15 +35,28 @@ pub fn diff_changed_paths_from_ref(
     limit: usize,
 ) -> Result<(Vec<String>, bool)> {
     let path_str = path.to_string_lossy();
-    let output = run_git(ctx, &["diff", "--name-only", reference, "--", &path_str])?;
-    let all_paths = output
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(ToString::to_string)
-        .collect::<Vec<_>>();
-    let truncated = all_paths.len() > limit;
-    Ok((all_paths.into_iter().take(limit).collect(), truncated))
+    let args = ["diff", "--name-only", "-z", reference, "--", &path_str];
+    let stdout = checked_stdout(run_git_allow_failure(ctx, &args)?, &args)?;
+    let mut paths = Vec::new();
+    for path in stdout.split(|byte| *byte == 0) {
+        if path.is_empty() {
+            continue;
+        }
+        if paths.len() == limit {
+            return Ok((paths, true));
+        }
+        let name = match std::str::from_utf8(path) {
+            Ok(path) => path.to_owned(),
+            Err(_) => {
+                let mut name = String::from("\"");
+                name.extend(path.escape_ascii().map(char::from));
+                name.push('"');
+                name
+            }
+        };
+        paths.push(name);
+    }
+    Ok((paths, false))
 }
 
 pub(crate) fn parse_diff_shortstat(raw: &str) -> Result<DiffShortStat> {

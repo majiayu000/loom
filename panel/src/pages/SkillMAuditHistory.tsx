@@ -148,15 +148,15 @@ export function SkillMAuditHistory({ live, refreshKey, loadOperations = api.ops,
         <span />
         <button type="button"
           className="btn-ghost xs"
-          onClick={() => setOffset((value) => Math.max(0, value - (data?.limit ?? HISTORY_PAGE_SIZE)))}
-          disabled={!data || data.offset === 0}
+          onClick={() => { if (data) setOffset(Math.max(0, data.offset - data.limit)); }}
+          disabled={state.loading || !data || data.offset === 0}
         >
           newer
         </button>
         <button type="button"
           className="btn-ghost xs"
-          onClick={() => setOffset((value) => value + (data?.limit ?? HISTORY_PAGE_SIZE))}
-          disabled={!data?.has_more}
+          onClick={() => { if (data) setOffset(data.offset + data.limit); }}
+          disabled={state.loading || !data?.has_more}
         >
           older
         </button>

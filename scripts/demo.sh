@@ -29,8 +29,10 @@ fi
 
 if [[ $# -ge 1 ]]; then
   ROOT="$1"
+  temporary_root=false
 else
   ROOT="$(mktemp -d -t loom-demo-XXXXXX)"
+  temporary_root=true
 fi
 
 TARGET_DIR="$ROOT/agent/.claude/skills"
@@ -38,9 +40,10 @@ WORKSPACE_DIR="$ROOT/workspace-demo"
 SEED_DIR="$ROOT/seed/demo-skill"
 
 cleanup() {
-  echo
-  echo "ℹ️  Demo artifacts left at: $ROOT"
-  echo "    Remove with: rm -rf \"$ROOT\""
+  printf '\nℹ️  Demo directory: %s\n' "$ROOT"
+  if [[ "$temporary_root" == true ]]; then
+    printf '    Remove with: rm -rf -- %q\n' "$ROOT"
+  fi
 }
 trap cleanup EXIT
 

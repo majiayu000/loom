@@ -301,3 +301,49 @@ fn rollback_preview_reports_noop_and_missing_registry_warning_without_state_writ
         "preview must not append command audit events"
     );
 }
+
+#[test]
+fn rollback_preview_preserves_git_pathnames() {
+    let root = TestDir::new("rollback-preview-pathnames");
+    seed_unregistered_skill_commit(root.path(), "demo", "# Demo\n", "seed skill");
+    git_stdout(root.path(), &["config", "core.quotePath", "true"]);
+    let names = [
+        "plain.md",
+        "指南.md",
+        #[cfg(unix)]
+        "note ",
+        #[cfg(unix)]
+        "line\nbreak",
+        #[cfg(unix)]
+        "tab\tname",
+    ];
+    let dir = root.path().join("skills/demo");
+    for name in names {
+        fs::write(dir.join(name), "test\n").expect("write fixture");
+    }
+    let mut expected: Vec<String> = names
+        .iter()
+        .map(|name| format!("skills/demo/{name}"))
+        .collect();
+    #[cfg(target_os = "linux")]
+    {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+        fs::write(dir.join(OsStr::from_bytes(b"raw\xff.txt")), "test\n")
+            .expect("write raw fixture");
+        expected.push(r#""skills/demo/raw\xff.txt""#.to_string());
+    }
+    git_stdout(root.path(), &["add", "--", "skills/demo"]);
+    let (output, envelope) = run_loom(
+        root.path(),
+        &["skill", "rollback", "demo", "--to", "HEAD", "--preview"],
+    );
+    assert!(output.status.success(), "{envelope}");
+    let diff = &envelope["data"]["diff"];
+    let mut actual: Vec<String> =
+        serde_json::from_value(diff["changed_paths"].clone()).expect("paths");
+    actual.sort();
+    expected.sort();
+    assert_eq!(actual, expected);
+    assert_eq!(diff["truncated"], Value::Bool(false));
+}

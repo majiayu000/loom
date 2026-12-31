@@ -5,7 +5,7 @@ Loom is distributed as the `skillloom` crate with a `loom` binary.
 ## Release Surfaces
 
 - GitHub Release: built from tags matching `v*.*.*`; each archive includes the `loom` binary, README/LICENSE, the first-party Agent Skill, and its CLI contract.
-- crates.io: published when `CARGO_REGISTRY_TOKEN` is configured.
+- crates.io: published through [trusted publishing](https://crates.io/docs/trusted-publishing), without a stored token.
 - Homebrew: opens a `loom` formula PR against `majiayu000/homebrew-tap` when `HOMEBREW_TAP_TOKEN` is configured.
 
 GitHub Release archives are the preferred install path. They are built with the Panel frontend bundled into the Rust binary and smoke-tested before upload. The release workflow publishes:
@@ -25,9 +25,10 @@ The release workflow also creates GitHub artifact attestations for the `.tar.gz`
 
 ## One-Time Setup
 
+Register a trusted publisher in the crates.io settings of `skillloom`: owner `majiayu000`, repository `loom`, workflow `release.yml`, no environment. Renaming the workflow file or adding an environment to the `crates-io` job requires updating this registration.
+
 Configure repository secrets:
 
-- `CARGO_REGISTRY_TOKEN`: crates.io token allowed to publish `skillloom`.
 - `HOMEBREW_TAP_TOKEN`: GitHub token allowed to push branches and open PRs in `majiayu000/homebrew-tap`.
 
 ## Release Steps
@@ -52,7 +53,7 @@ Configure repository secrets:
 5. Watch the `Release` and `Desktop Release` workflows. Verify the desktop asset is named `Loom_<version>_aarch64.dmg` and the app's `CFBundleShortVersionString` and `CFBundleVersion` match the release version and bundled CLI.
 6. Merge the Homebrew tap PR if the workflow opens one.
 
-Missing publishing tokens produce explicit workflow warnings and job summaries. A green release workflow therefore proves the GitHub Release, but crates.io and Homebrew must each be checked independently before those install paths are advertised.
+The `crates-io` job fails if crates.io rejects the trusted publisher or the upload. A missing `HOMEBREW_TAP_TOKEN` produces an explicit workflow warning and job summary, so a green release workflow does not prove that Homebrew was updated. Check crates.io and Homebrew independently before advertising those install paths.
 The `distribution-readiness` job also queries the just-published GitHub Release and fails if any supported archive or `SHA256SUMS` is absent, if the recommended installer disappears from README, or if README advertises Homebrew without a live formula. It then runs the public installer against the uploaded Linux archive and executes the installed binary while checking the bundled Skill and contract paths.
 
 ## Install Checks
@@ -98,7 +99,7 @@ loom --help
 loom --version
 ```
 
-`cargo install --path .` from a current source checkout remains supported, but it is not the recommended first install path for users who want a guaranteed bundled Panel. The default `panel` feature requires the Panel frontend inputs and Bun during compile time and fails closed if fresh assets cannot be produced. A CLI-only binary is an explicit opt-in with `--no-default-features`. Do not advertise `cargo install skillloom` as current when the crates.io publish job was explicitly skipped.
+`cargo install --path .` from a current source checkout remains supported, but it is not the recommended first install path for users who want a guaranteed bundled Panel. The default `panel` feature requires the Panel frontend inputs and Bun during compile time and fails closed if fresh assets cannot be produced. A CLI-only binary is an explicit opt-in with `--no-default-features`. Do not advertise `cargo install skillloom` as current until the `crates-io` job has published that version.
 
 ## Future Install Surfaces
 

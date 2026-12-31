@@ -326,6 +326,9 @@ export async function postJson(path: string, body: unknown): Promise<CommandEnve
     const msg = envelope.error?.message ?? `POST ${path} envelope ok=false with no message`;
     throw new ApiError(path, res.status, msg, envelope.error?.next_actions ?? []);
   }
+  if (!isRecord(envelope) || envelope.ok !== true || typeof envelope.cmd !== "string" || typeof envelope.request_id !== "string") {
+    throw new ApiError(path, res.status, `POST ${path}: unconfirmed write`);
+  }
   return envelope;
 }
 

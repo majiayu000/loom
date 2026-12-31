@@ -119,6 +119,21 @@ describe("api v1 routes", () => {
     ]);
   });
 
+  it.each([
+    ["unrelated object", {}],
+    ["array", []],
+    ["string", "ok"],
+    ["non-boolean ok", { ok: "true", cmd: "ops.retry", request_id: "req-1" }],
+    ["missing command", { ok: true, request_id: "req-1" }],
+    ["missing request id", { ok: true, cmd: "ops.retry" }],
+  ])("does not confirm a mutation from a malformed 2xx response: %s", async (_name, payload) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(payload));
+    await expect(api.opsRetry()).rejects.toMatchObject({
+      name: "ApiError", status: 200, path: "/api/v1/ops/retry",
+      message: "POST /api/v1/ops/retry: unconfirmed write",
+    });
+  });
+
   it("surfaces backend next actions on panel mutation errors", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,

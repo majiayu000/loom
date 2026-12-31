@@ -18,8 +18,17 @@ def normalized_mode(path: Path, info: tarfile.TarInfo) -> int:
 
 def create_archive(source: Path, output: Path, mtime: int) -> None:
     source = source.resolve(strict=True)
+    # pathlib's recursive glob can silently omit unreadable directory contents.
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    children = (
+        Path(directory) / name
+        for directory, dirs, files in os.walk(source, onerror=raise_walk_error, followlinks=False)
+        for name in (*dirs, *files)
+    )
+    entries = [source, *sorted(children, key=lambda path: os.fsencode(path.relative_to(source).as_posix()))]
     output.parent.mkdir(parents=True, exist_ok=True)
-    entries = [source, *sorted(source.rglob("*"), key=lambda path: os.fsencode(path.relative_to(source).as_posix()))]
 
     with output.open("wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=mtime, compresslevel=9) as compressed:
@@ -53,7 +62,10 @@ def main() -> None:
     # Gzip stores MTIME in an unsigned four-byte header field.
     if not 0 <= args.mtime <= 0xFFFFFFFF:
         parser.error("mtime must be between 0 and 4294967295 seconds")
-    create_archive(args.source, args.output, args.mtime)
+    try:
+        create_archive(args.source, args.output, args.mtime)
+    except OSError as error:
+        parser.exit(1, f"{parser.prog}: {error}\n")
 
 
 if __name__ == "__main__":

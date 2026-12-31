@@ -82,11 +82,11 @@ export function answerAsk(
   if (GENERIC_QUERY.test(q)) {
     if (!skills.length) {
       return {
-        text: "这个团队还没有技能。你可以从「分享技能」放进第一份方法。",
+        text: "当前没有已加载的技能。到「团队技能」查看目录和搜索条件。",
       };
     }
     return {
-      text: `当前目录里有 ${skills.length} 个技能。点下面一条打开，或直接说出名称。`,
+      text: `当前已加载 ${skills.length} 个技能。点下面一条打开，或在「团队技能」搜索其他名称。`,
       skills: skills.slice(0, 5),
     };
   }
@@ -100,17 +100,17 @@ export function answerAsk(
 
   if (!skills.length) {
     return {
-      text: "这个团队还没有技能，所以我没法按名称查找。先分享一个，或问「怎么登录」。",
+      text: "当前没有已加载的技能。请到「团队技能」按名称搜索。",
     };
   }
   return {
-    text: "目录里没有名称或用途对得上的技能。换个关键词，或问「有什么」。",
+    text: "已加载的技能里没有匹配项。请到「团队技能」按名称或用途搜索。",
   };
 }
 
 function skillAnswer(hits: AskSkillHit[]): AskAnswer {
   return {
-    text: hits.length === 1 ? "找到这个技能，点它可以打开详情。" : `找到 ${hits.length} 个相关技能。`,
+    text: hits.length === 1 ? "找到这个技能，点它可以打开详情。" : `已加载的技能里有 ${hits.length} 个匹配项。`,
     skills: hits.slice(0, 6),
   };
 }

@@ -17,8 +17,6 @@ const S = ({ children }: { children: ReactNode }) => <span className="str">{chil
 const OK = ({ children }: { children: ReactNode }) => <span className="ok">{children}</span>;
 const W = ({ children }: { children: ReactNode }) => <span className="warn">{children}</span>;
 const E = ({ children }: { children: ReactNode }) => <span className="emph">{children}</span>;
-const Add = ({ children }: { children: ReactNode }) => <span className="add">{children}</span>;
-const Del = ({ children }: { children: ReactNode }) => <span className="del">{children}</span>;
 
 const Quickstart = () => (
   <>
@@ -79,37 +77,19 @@ const Workspace = () => (
 
 const Lifecycle = () => (
   <>
-    <C># Capture a new version of an existing skill</C>
+    <C># Start with an existing skill. Save its current revision before editing.</C>
     {"\n"}
-    <Prompt /> loom skill capture SKILL_NAME{"\n"}
-    <OK>✓</OK> captured <E>SKILL_NAME#CAPTURE_ID</E> <C>(from target TARGET_ID)</C>
-    {"\n\n"}
-    <C># Diff the capture against the last release</C>
+    <Prompt /> ANCHOR=$(loom <F>--json</F> skill release demo-skill <F>--anchor</F> | jq -er '.data.tag'){"\n\n"}
+    <C># Edit the registry copy of demo-skill, then commit and compare it with the anchor.</C>
     {"\n"}
-    <Prompt /> loom skill diff SKILL_NAME <F>--from</F> VERSION <F>--to</F> CAPTURE_ID{"\n"}
-    <W>~</W> SKILL.md{"\n"}
-    {"  "}
-    <Del>- for simple function extractions only</Del>
+    <Prompt /> loom skill commit demo-skill <F>--from-source</F>{"\n"}
+    <Prompt /> loom skill diff demo-skill "$ANCHOR" HEAD{"\n\n"}
+    <C># Tag the reviewed revision with a new version.</C>
     {"\n"}
-    {"  "}
-    <Add>+ for both function + module-level refactors</Add>
+    <Prompt /> loom skill release demo-skill v1.2.0{"\n\n"}
+    <C># Preview a return to the saved revision without changing files.</C>
     {"\n"}
-    {"  "}
-    <Add>+ pairs well with RELATED_SKILL</Add>
-    {"\n\n"}
-    <C># Snapshot + release</C>
-    {"\n"}
-    <Prompt /> loom skill snapshot SKILL_NAME <F>--tag</F> SNAPSHOT_TAG{"\n"}
-    <OK>✓</OK> snapshot SNAPSHOT_ID{"\n\n"}
-    <Prompt /> loom skill release SKILL_NAME <F>--version</F> VERSION{"\n"}
-    <OK>✓</OK> released <E>SKILL_NAME@VERSION</E>
-    {"\n"}
-    <OK>➜</OK> auto-projected to matching targets
-    {"\n\n"}
-    <C># Something broke? roll back</C>
-    {"\n"}
-    <Prompt /> loom skill rollback SKILL_NAME <F>--to</F> VERSION{"\n"}
-    <OK>✓</OK> rolled back · replayed matching projections
+    <Prompt /> loom skill rollback demo-skill <F>--to</F> "$ANCHOR" <F>--dry-run</F>
   </>
 );
 

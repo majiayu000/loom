@@ -201,7 +201,8 @@ function nextActionPageLabel(check: DoctorCheck): string {
 
 type AgentInventoryRow = {
   agent: string;
-  default_path: string;
+  default_path: string | null;
+  unavailable_reason?: string;
   present: boolean;
   registered_targets?: Array<{ target_id?: string; ownership?: string }>;
 };
@@ -216,7 +217,7 @@ function AgentInventoryDetails({ details }: { details?: Record<string, unknown> 
     <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
       {agents.map((agent) => (
         <div
-          key={agent.agent}
+          key={JSON.stringify([agent.agent, agent.default_path])}
           style={{
             display: "grid",
             gridTemplateColumns: "92px minmax(0, 1fr) 92px",
@@ -225,11 +226,11 @@ function AgentInventoryDetails({ details }: { details?: Record<string, unknown> 
           }}
         >
           <span className="mono">{agent.agent}</span>
-          <span className="mono dim" title={agent.default_path} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {agent.default_path}
+          <span className="mono dim" title={agent.default_path ?? agent.unavailable_reason} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+            {agent.default_path ?? agent.unavailable_reason}
           </span>
           <span className={`chip ${agent.present ? "ok" : "warn"}`}>
-            {agent.present ? "present" : "missing"}
+            {agent.default_path === null ? "unavailable" : agent.present ? "present" : "missing"}
           </span>
           {agent.registered_targets && agent.registered_targets.length > 0 && (
             <div style={{ gridColumn: "2 / 4", display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -251,7 +252,8 @@ function isAgentInventoryRow(value: unknown): value is AgentInventoryRow {
   const row = value as Record<string, unknown>;
   return (
     typeof row.agent === "string" &&
-    typeof row.default_path === "string" &&
+    (typeof row.default_path === "string" ||
+      (row.default_path === null && row.available === false && typeof row.unavailable_reason === "string")) &&
     typeof row.present === "boolean"
   );
 }
